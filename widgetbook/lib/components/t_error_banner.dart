@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_echat/src/shared/widgets/t_error_banner_widget.dart';
 import 'package:flutter_echat/src/utils/exceptions/auth_failure_reason.dart';
 import 'package:flutter_echat/src/utils/exceptions/failures.dart';
