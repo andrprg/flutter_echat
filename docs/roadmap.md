@@ -12,7 +12,7 @@
 
 **Легенда:** `[ ]` — не начато · `[~]` — в работе · `[x]` — готово
 
-**Статус на 2026-12-07:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фазы 1–2 — только документация/пустые заготовки файлов. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
+**Статус на 2026-12-07:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фаза 1.1 — Firebase подключён к Flutter (Android / web / Windows); Console-сервисы, rules и core providers ещё нет. Фаза 2 — документация + заглушки экранов. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
 
 ---
 
@@ -96,17 +96,14 @@
 
 ### 1.1. Подключение Flutter
 
-- [ ] `flutterfire configure` (Android + iOS; при необходимости Windows / macOS / web)
-
-- [~] `ProviderScope` в `main.dart` есть; `Firebase.initializeApp` и Firebase-пакеты в `pubspec` — нет
-
-- [ ] Android: Google Services plugin, `minSdk 23`
-- [ ] iOS: `pod install`, проверка `GoogleService-Info.plist`
-- [ ] Desktop/web: проверить поддерживаемые Firebase-плагины; fallback-план для Auth/Storage где SDK ограничен
+- [x] `flutterfire configure` (Android + web + Windows; см. [firebase-flutter-connect.md](./firebase-flutter-connect.md))
+- [x] `ProviderScope` + `Firebase.initializeApp` в `main.dart`; `firebase_core` в `pubspec`; `lib/firebase_options.dart`
+- [x] Android: Google Services plugin, `minSdk 23`, `google-services.json`
+- [x] Desktop/web: web + Windows в `firebase_options`; ограничения Windows / fallback задокументированы в [firebase-flutter-connect.md §2.5 / §8](./firebase-flutter-connect.md)
 
 ### 1.2. Firebase Console
 
-- [ ] Создать проект Firebase
+- [x] Создать проект Firebase (`flutter-echat-e1a52`)
 - [ ] Включить **Authentication → Email/Password**
 - [ ] Создать **Firestore** (production mode)
 - [ ] Создать **Realtime Database**

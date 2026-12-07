@@ -518,9 +518,10 @@ Future<void> testFirebase() async {
 Firebase **подключён** к Flutter, когда есть:
 
 - [x] `lib/firebase_options.dart`
-- [ ] `Firebase.initializeApp` в `main.dart`
+- [x] `Firebase.initializeApp` в `main.dart`
 - [x] нативные / платформенные конфиги (Android `google-services.json`; Web/Windows — в `firebase_options.dart`)
-- [ ] пакет `firebase_core` в `pubspec.yaml`
+- [x] пакет `firebase_core` в `pubspec.yaml`
+- [x] Android: Google Services plugin + `minSdk = 23`
 
 Дальнейшие шаги для E-Chat (отдельный документ):
 
