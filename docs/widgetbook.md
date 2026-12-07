@@ -30,8 +30,10 @@ widgetbook/
 cd widgetbook
 flutter pub get
 dart run build_runner build
-flutter run -d chrome
+flutter run -d chrome --no-web-resources-cdn
 ```
+
+Флаг `--no-web-resources-cdn` обязателен для Chrome: иначе движок тянет CanvasKit и fallback-шрифты с `gstatic.com`, и при блокировке CDN приложение падает с `Failed to fetch` / `Failed to fetch dynamically imported module`. В IDE — конфигурация **widgetbook (Chrome, local CanvasKit)** в `.vscode/launch.json`.
 
 Другие устройства: `-d windows`, `-d <id эмулятора>` (`flutter devices`).
 

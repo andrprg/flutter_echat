@@ -1,0 +1,28 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "widgetbook (Chrome, local CanvasKit)",
+      "cwd": "widgetbook",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "chrome",
+      "args": ["--no-web-resources-cdn"]
+    },
+    {
+      "name": "flutter_echat (Chrome, local CanvasKit)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "chrome",
+      "args": ["--no-web-resources-cdn"]
+    },
+    {
+      "name": "flutter_echat",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    }
+  ]
+}

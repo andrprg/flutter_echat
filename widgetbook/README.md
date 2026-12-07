@@ -9,7 +9,7 @@
 cd widgetbook
 flutter pub get
 dart run build_runner build
-flutter run -d chrome
+flutter run -d chrome --no-web-resources-cdn
 ```
 
 Правка виджета в `lib/src/...` → в терминале `r` / `R`.  
