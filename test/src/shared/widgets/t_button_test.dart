@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_echat/src/shared/widgets/t_button_widget.dart';
 import 'package:flutter_echat/src/shared/widgets/t_icon_widget.dart';
 import 'package:flutter_echat/src/utils/constants/colors.dart';
@@ -29,7 +29,7 @@ void main() {
     return tester
         .widget<DecoratedBox>(
           find.descendant(
-            of: find.byType(TButton),
+            of: find.byType(TButtonWidget),
             matching: find.byType(DecoratedBox),
           ),
         )
@@ -47,10 +47,10 @@ void main() {
     return button.style?.shape?.resolve({}) as RoundedRectangleBorder?;
   }
 
-  group('TButton', () {
+  group('TButtonWidget', () {
     testWidgets('отображает label', (WidgetTester tester) async {
       await tester.pumpWidget(
-        wrap(TButton(label: 'Войти', onTap: () {})),
+        wrap(TButtonWidget(label: 'Войти', onTap: () {})),
       );
 
       expect(find.text('Войти'), findsOneWidget);
@@ -60,7 +60,7 @@ void main() {
       var taps = 0;
 
       await tester.pumpWidget(
-        wrap(TButton(label: 'Войти', onTap: () => taps++)),
+        wrap(TButtonWidget(label: 'Войти', onTap: () => taps++)),
       );
 
       await tester.tap(find.byType(ElevatedButton));
@@ -71,7 +71,7 @@ void main() {
 
     testWidgets('при onTap: null кнопка отключена', (WidgetTester tester) async {
       await tester.pumpWidget(
-        wrap(const TButton(label: 'Войти')),
+        wrap(const TButtonWidget(label: 'Войти')),
       );
 
       expect(findElevatedButton(tester).onPressed, isNull);
@@ -82,7 +82,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.pumpWidget(
           wrap(
-            TButton(label: 'Войти', isLoading: true, onTap: () {}),
+            TButtonWidget(label: 'Войти', isLoading: true, onTap: () {}),
           ),
         );
         await tester.pump();
@@ -99,7 +99,7 @@ void main() {
 
         await tester.pumpWidget(
           wrap(
-            TButton(
+            TButtonWidget(
               label: 'Войти',
               isLoading: true,
               onTap: () => taps++,
@@ -121,7 +121,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.pumpWidget(
           wrap(
-            TButton(
+            TButtonWidget(
               label: 'Войти',
               variant: TButtonVariant.primary,
               isLoading: true,
@@ -143,7 +143,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.pumpWidget(
           wrap(
-            TButton(
+            TButtonWidget(
               label: 'Удалить',
               variant: TButtonVariant.danger,
               isLoading: true,
@@ -164,7 +164,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.pumpWidget(
           wrap(
-            TButton(
+            TButtonWidget(
               label: 'Войти',
               variant: TButtonVariant.primary,
               onTap: () {},
@@ -184,7 +184,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.pumpWidget(
           wrap(
-            TButton(
+            TButtonWidget(
               label: 'Удалить',
               variant: TButtonVariant.danger,
               onTap: () {},
@@ -203,7 +203,7 @@ void main() {
       'в disabled-состоянии DecoratedBox — нейтральный фон',
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          wrap(const TButton(label: 'Войти')),
+          wrap(const TButtonWidget(label: 'Войти')),
         );
 
         final decoration = findDecoration(tester);
@@ -224,7 +224,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.pumpWidget(
           wrap(
-            const TButton(label: 'Войти'),
+            const TButtonWidget(label: 'Войти'),
             brightness: Brightness.dark,
           ),
         );
@@ -237,7 +237,7 @@ void main() {
       'по умолчанию использует radius из TSizes.buttonRadius',
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          wrap(TButton(label: 'Войти', onTap: () {})),
+          wrap(TButtonWidget(label: 'Войти', onTap: () {})),
         );
 
         expect(
@@ -253,7 +253,7 @@ void main() {
 
     testWidgets('применяет кастомный radius', (WidgetTester tester) async {
       await tester.pumpWidget(
-        wrap(TButton(label: 'Войти', radius: 12, onTap: () {})),
+        wrap(TButtonWidget(label: 'Войти', radius: 12, onTap: () {})),
       );
 
       expect(
@@ -267,14 +267,14 @@ void main() {
       await tester.pumpWidget(
         wrap(
           Center(
-            child: TButton(label: 'Войти', width: 200, onTap: () {}),
+            child: TButtonWidget(label: 'Войти', width: 200, onTap: () {}),
           ),
         ),
       );
 
       final sizedBox = tester.widget<SizedBox>(
         find.descendant(
-          of: find.byType(TButton),
+          of: find.byType(TButtonWidget),
           matching: find.byWidgetPredicate(
             (widget) => widget is SizedBox && widget.child is DecoratedBox,
           ),
@@ -289,7 +289,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.pumpWidget(
           wrap(
-            TButton(
+            TButtonWidget(
               label: 'Войти',
               icon: 'outline_search_magnifer',
               onTap: () {},
@@ -307,7 +307,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.pumpWidget(
           wrap(
-            TButton(
+            TButtonWidget(
               label: 'Войти',
               icon: 'outline_search_magnifer',
               isLoading: true,
@@ -327,7 +327,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.pumpWidget(
           wrap(
-            TButton(label: 'Войти', onTap: () {}),
+            TButtonWidget(label: 'Войти', onTap: () {}),
             brightness: Brightness.light,
           ),
         );
@@ -338,17 +338,17 @@ void main() {
     );
 
     testWidgets(
-      'в тёмной теме текст neutral900',
+      'в тёмной теме текст белый',
       (WidgetTester tester) async {
         await tester.pumpWidget(
           wrap(
-            TButton(label: 'Войти', onTap: () {}),
+            TButtonWidget(label: 'Войти', onTap: () {}),
             brightness: Brightness.dark,
           ),
         );
 
         final text = tester.widget<Text>(find.text('Войти'));
-        expect(text.style?.color, TColors.neutral900);
+        expect(text.style?.color, TColors.white);
       },
     );
   });
