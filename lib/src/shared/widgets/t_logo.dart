@@ -1,3 +1,4 @@
+import 'package:flutter_echat/src/utils/constants/asset_package.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_graphics/vector_graphics.dart';
 
@@ -42,7 +43,7 @@ class TLogo extends StatelessWidget {
     };
     return AssetBytesLoader(
       'assets/logos/$name',
-      packageName: 'flutter_echat',
+      packageName: kEchatAssetPackage.isEmpty ? null : kEchatAssetPackage,
     );
   }
 

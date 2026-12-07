@@ -60,7 +60,8 @@ void main() {
 
       final loader = findLoader(tester);
       expect(loader.assetName, 'assets/icons/outline_search_magnifer.svg');
-      expect(loader.packageName, 'flutter_echat');
+      // Без --dart-define=ECHAT_ASSET_PACKAGE — корневое приложение.
+      expect(loader.packageName, isNull);
     });
 
     testWidgets('не дублирует .svg, если расширение уже указано', (

@@ -8,7 +8,10 @@
       "type": "dart",
       "program": "lib/main.dart",
       "deviceId": "chrome",
-      "args": ["--no-web-resources-cdn"]
+      "args": [
+        "--no-web-resources-cdn",
+        "--dart-define=ECHAT_ASSET_PACKAGE=flutter_echat"
+      ]
     },
     {
       "name": "flutter_echat (Chrome, local CanvasKit)",
