@@ -1,6 +1,8 @@
 # Code review: GoRouter (`app_router.dart` + `MaterialApp.router`)
 
-Дата: 2026-11-12  
+Дата: 2026-11-12
+
+> Актуальная сверка дерева после `StatefulShellRoute`: `codereview/2026-12-07-app-router.md`. Пункты ниже фиксируют состояние на 2026-11-12.  
 Контекст: roadmap §0.4, первый пункт — `MaterialApp.router` + конфиг `GoRouter` в `lib/src/utils/router/app_router.dart`. Сверка с `architecture_echat.md` §4.10 и правилом `go-router`. `go_router` 18.0.1.
 
 Следующие пункты §0.4 (`StatefulShellRoute`, bar/rail, `redirect`, master–detail) в этот сеанс не входили. Замечания ниже — про то, что уже смержено в конфиг и что помешает вставить shell без переписывания дерева.
