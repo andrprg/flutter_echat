@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_echat/src/utils/constants/colors.dart';
 import 'package:flutter_echat/src/utils/constants/sizes.dart';
 
@@ -186,6 +186,15 @@ class _ErrorBannerBody extends StatelessWidget {
           height: 1.35,
           color: colors.text,
         );
+    // Widgetbook поднимает MaterialApp из package:flutter. Его
+    // MaterialLocalizations — другой тип, и MaterialLocalizations.of бросает
+    // исключение. of<T> без assert возвращает null.
+    final closeTooltip =
+        Localizations.of<MaterialLocalizations>(
+          context,
+          MaterialLocalizations,
+        )?.closeButtonTooltip ??
+        'Закрыть';
 
     return Padding(
       padding: const EdgeInsets.only(left: 4),
@@ -215,8 +224,7 @@ class _ErrorBannerBody extends StatelessWidget {
               IconButton(
                 onPressed: onClose,
                 icon: Icon(Icons.close, color: colors.onVariant, size: 20),
-                tooltip:
-                    MaterialLocalizations.of(context).closeButtonTooltip,
+                tooltip: closeTooltip,
                 visualDensity: VisualDensity.compact,
               ),
             ],
