@@ -52,8 +52,8 @@ Billing (Blaze plan) понадобится для **Cloud Functions** в produc
 
 | Платформа | Package / Bundle ID |
 | --- | --- |
-| Android | `com.example.flutter_echat` (см. `android/app/build.gradle.kts`) |
-| iOS | `com.example.flutterEchat` (замените на свой при публикации) |
+| Android | `com.andrprg.flutter_echat` (см. `android/app/build.gradle.kts`) |
+| iOS | `com.andrprg.flutterEchat` (замените на свой при публикации) |
 | Web | опционально |
 
 5. Скачайте конфиги (их позже создаст FlutterFire CLI автоматически):

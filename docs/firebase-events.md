@@ -266,10 +266,10 @@ DebugView — для проверки, что событие уходит. Event
 
 ### 5.3. Debug-режим
 
-**Android** (package из проекта: `com.example.flutter_echat`):
+**Android** (package из проекта: `com.andrprg.flutter_echat`):
 
 ```bash
-adb shell setprop debug.firebase.analytics.app com.example.flutter_echat
+adb shell setprop debug.firebase.analytics.app com.andrprg.flutter_echat
 ```
 
 Снять:
