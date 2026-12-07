@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "978177747606",
+    "project_id": "flutter-echat-e1a52",
+    "storage_bucket": "flutter-echat-e1a52.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:978177747606:android:c30bd84b3bc92f3e60f0b7",
+        "android_client_info": {
+          "package_name": "com.andrprg.flutter_echat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAu3hbQ6y-Koq1jvdgRLwNuwjeEidwlHig"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:978177747606:android:b42db84f5d9d5a7760f0b7",
+        "android_client_info": {
+          "package_name": "com.echat.flutter_echat_widgetbook"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAu3hbQ6y-Koq1jvdgRLwNuwjeEidwlHig"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
