@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_echat/src/utils/theme/widget_themes/appbar_theme.dart';
 import 'package:flutter_echat/src/utils/theme/widget_themes/bottom_navigator_bar_theme.dart';
 import 'package:flutter_echat/src/utils/theme/widget_themes/elevated_button_theme.dart';
+import 'package:flutter_echat/src/utils/theme/widget_themes/navigation_chrome_theme.dart';
 import 'package:flutter_echat/src/utils/theme/widget_themes/progress_indicator_theme.dart';
 import 'package:flutter_echat/src/utils/theme/widget_themes/snack_bar_theme.dart';
 import 'package:flutter_echat/src/utils/theme/widget_themes/switch_theme.dart';
@@ -24,6 +25,7 @@ class TAppTheme {
       scaffoldBackgroundColor: TColors.white,
       extensions: const <ThemeExtension<dynamic>>[
         TBottomNavigatorBarTheme.light,
+        TNavigationChromeTheme.light,
       ],
       inputDecorationTheme: TTextFormFieldTheme.lightInputDecorationTheme,
       elevatedButtonTheme: TElevatedButtonTheme.lightElevatedButtonTheme,
@@ -45,6 +47,7 @@ class TAppTheme {
       scaffoldBackgroundColor: TColors.neutral900Dark,
       extensions: const <ThemeExtension<dynamic>>[
         TBottomNavigatorBarTheme.dark,
+        TNavigationChromeTheme.dark,
       ],
       inputDecorationTheme: TTextFormFieldTheme.darkInputDecorationTheme,
       elevatedButtonTheme: TElevatedButtonTheme.darkElevatedButtonTheme,
