@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as flutter;
 import 'package:flutter_echat/src/shared/widgets/t_error_banner_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as mui;
@@ -8,7 +7,7 @@ void main() {
     'баннер строится под MaterialApp из package:flutter',
     (tester) async {
       await tester.pumpWidget(
-        flutter.MaterialApp(
+        mui.MaterialApp(
           home: TErrorBannerWidget(
             message: 'Нет сети',
             onClose: () {},

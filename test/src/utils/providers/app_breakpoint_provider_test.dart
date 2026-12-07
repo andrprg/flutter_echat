@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_echat/src/utils/constants/breakpoints.dart';
 import 'package:flutter_echat/src/utils/providers/app_breakpoint_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -32,68 +32,72 @@ void main() {
   });
 
   group('ResponsiveBuilder', () {
-    Widget harness({
+    /// [ProviderScope] — прямой аргумент [WidgetTester.pumpWidget].
+    /// Иначе lint считает scope вложенным и требует `dependencies`
+    /// у не-scoped [appBreakpointProvider].
+    Future<void> pumpResponsive(
+      WidgetTester tester, {
       required AppBreakpoint breakpoint,
+      WidgetBuilder? phone,
       WidgetBuilder? tablet,
       WidgetBuilder? desktop,
     }) {
-      return ProviderScope(
-        overrides: [
-          appBreakpointProvider.overrideWithValue(breakpoint),
-        ],
-        child: MaterialApp(
-          home: ResponsiveBuilder(
-            phone: (_) => const Text('phone'),
-            tablet: tablet,
-            desktop: desktop,
+      return tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appBreakpointProvider.overrideWithValue(breakpoint),
+          ],
+          child: MaterialApp(
+            home: ResponsiveBuilder(
+              phone: phone ?? (_) => const Text('phone'),
+              tablet: tablet,
+              desktop: desktop,
+            ),
           ),
         ),
       );
     }
 
     testWidgets('phone → phone builder', (tester) async {
-      await tester.pumpWidget(harness(breakpoint: AppBreakpoint.phone));
+      await pumpResponsive(tester, breakpoint: AppBreakpoint.phone);
       expect(find.text('phone'), findsOneWidget);
     });
 
     testWidgets('tablet без tablet → phone', (tester) async {
-      await tester.pumpWidget(harness(breakpoint: AppBreakpoint.tablet));
+      await pumpResponsive(tester, breakpoint: AppBreakpoint.tablet);
       expect(find.text('phone'), findsOneWidget);
     });
 
     testWidgets('tablet с tablet → tablet', (tester) async {
-      await tester.pumpWidget(
-        harness(
-          breakpoint: AppBreakpoint.tablet,
-          tablet: (_) => const Text('tablet'),
-        ),
+      await pumpResponsive(
+        tester,
+        breakpoint: AppBreakpoint.tablet,
+        tablet: (_) => const Text('tablet'),
       );
       expect(find.text('tablet'), findsOneWidget);
       expect(find.text('phone'), findsNothing);
     });
 
     testWidgets('desktop без desktop/tablet → phone', (tester) async {
-      await tester.pumpWidget(harness(breakpoint: AppBreakpoint.desktop));
+      await pumpResponsive(tester, breakpoint: AppBreakpoint.desktop);
       expect(find.text('phone'), findsOneWidget);
     });
 
     testWidgets('desktop без desktop → tablet', (tester) async {
-      await tester.pumpWidget(
-        harness(
-          breakpoint: AppBreakpoint.desktop,
-          tablet: (_) => const Text('tablet'),
-        ),
+      await pumpResponsive(
+        tester,
+        breakpoint: AppBreakpoint.desktop,
+        tablet: (_) => const Text('tablet'),
       );
       expect(find.text('tablet'), findsOneWidget);
     });
 
     testWidgets('desktop с desktop → desktop', (tester) async {
-      await tester.pumpWidget(
-        harness(
-          breakpoint: AppBreakpoint.desktop,
-          tablet: (_) => const Text('tablet'),
-          desktop: (_) => const Text('desktop'),
-        ),
+      await pumpResponsive(
+        tester,
+        breakpoint: AppBreakpoint.desktop,
+        tablet: (_) => const Text('tablet'),
+        desktop: (_) => const Text('desktop'),
       );
       expect(find.text('desktop'), findsOneWidget);
       expect(find.text('tablet'), findsNothing);
@@ -104,28 +108,21 @@ void main() {
       var tabletCalls = 0;
       var desktopCalls = 0;
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            appBreakpointProvider.overrideWithValue(AppBreakpoint.phone),
-          ],
-          child: MaterialApp(
-            home: ResponsiveBuilder(
-              phone: (_) {
-                phoneCalls++;
-                return const Text('phone');
-              },
-              tablet: (_) {
-                tabletCalls++;
-                return const Text('tablet');
-              },
-              desktop: (_) {
-                desktopCalls++;
-                return const Text('desktop');
-              },
-            ),
-          ),
-        ),
+      await pumpResponsive(
+        tester,
+        breakpoint: AppBreakpoint.phone,
+        phone: (_) {
+          phoneCalls++;
+          return const Text('phone');
+        },
+        tablet: (_) {
+          tabletCalls++;
+          return const Text('tablet');
+        },
+        desktop: (_) {
+          desktopCalls++;
+          return const Text('desktop');
+        },
       );
 
       expect(phoneCalls, 1);
