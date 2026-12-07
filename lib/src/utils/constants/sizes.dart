@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Отступы и размеры в логических пикселях (dp).
 ///
@@ -37,6 +37,25 @@ abstract final class TSizes {
 
   /// Высота conversation tile на tablet / desktop.
   static const double conversationTileHeightWide = 64;
+
+  /// Нижняя граница clamp master в [TwoPane] (tablet).
+  static const double masterMinWidthTablet = 280;
+
+  /// Верхняя граница clamp master в [TwoPane] (tablet).
+  static const double masterMaxWidthTablet = 340;
+
+  /// Минимальная ширина detail в [TwoPane] (tablet).
+  static const double minDetailWidthTablet = 360;
+
+  /// Нижняя граница clamp master в [TwoPane] (desktop).
+  static const double masterMinWidthDesktop = 300;
+
+  /// Верхняя граница clamp master в [TwoPane] (desktop).
+  static const double masterMaxWidthDesktop = 360;
+
+  /// Минимальная ширина detail в [TwoPane] (desktop).
+  static const double minDetailWidthDesktop = 420;
+
 }
 
 const gapW4 = SizedBox(width: 4.0);

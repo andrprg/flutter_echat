@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 class THelperFunctions {
     /// Проверяет, включена ли тёмная тема для переданного [context].
   static bool isDarkMode(BuildContext context) {

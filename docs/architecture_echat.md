@@ -19,7 +19,7 @@
 1. [Принципы](#1-принципы)
 2. [Слои](#2-слои)
 3. [Умный / глупый компонент](#3-умный--глупый-компонент)
-4. [Адаптивный UI (phone / tablet / desktop)](#4-адаптивный-ui-phone--tablet--desktop)
+4. [Адаптивный UI (phone / tablet / desktop)](#4-адаптивный-ui-phone--tablet--desktop) ([роутинг](#410-как-должен-работать-роутинг-go_router), [bottom bar](#49-как-подключается-bottom-navigation-bar), [NavShell](#411-navshell))
 5. [Структура каталогов](#5-структура-каталогов)
 6. [Riverpod 3](#6-riverpod-3)
 7. [Freezed](#7-freezed)
@@ -268,15 +268,15 @@ class RegisterScreen extends ConsumerWidget {
 
 | Имя | Ширина (logical px) | Типичная оболочка |
 | --- | --- | --- |
-| `phone` | `< 600` | Bottom NavigationBar |
-| `tablet` | `600 … 1023` | NavigationRail + опционально master–detail |
-| `desktop` | `≥ 1024` | NavigationRail / Sidebar + master–detail + secondary pane |
+| `phone` | `< 600` | `TBottomNavBar` (кастомный bottom bar) |
+| `tablet` | `600 … 1023` | `TNavigationRail` (72, icon-only) + опционально master–detail |
+| `desktop` | `≥ 1024` | `TNavigationSidebar` (240) + master–detail + secondary pane |
 
-Источник ширины: `MediaQuery.sizeOf(context)` или `Window` (desktop/web). Значение публикуется как `@riverpod` `appBreakpointProvider`, чтобы smart-экраны не дублировали пороги.
+Источник ширины: `PlatformDispatcher.implicitView` (`physicalSize / devicePixelRatio`) через keepAlive-`appBreakpointProvider` — без `BuildContext`, чтобы не зависеть от локальных `MediaQuery`-overrides в subtree. Значение публикуется как `@riverpod` Notifier; `state` обновляется только при смене `AppBreakpoint`.
 
 ### 4.1.1. `ResponsiveBuilder`
 
-В том же файле `utils/providers/app_breakpoint_provider.dart` лежит smart-helper `ResponsiveBuilder` — `ConsumerWidget`, который читает `appBreakpointProvider` и возвращает нужный child.
+В том же файле `utils/providers/app_breakpoint_provider.dart` лежит smart-helper `ResponsiveBuilder` — `ConsumerWidget`, который читает `appBreakpointProvider` и возвращает нужный child. Параметры — `WidgetBuilder` (lazy), чтобы не создавать layout неактивных веток.
 
 | Параметр | Обязателен | Fallback |
 | --- | --- | --- |
@@ -287,9 +287,9 @@ class RegisterScreen extends ConsumerWidget {
 ```dart
 // utils/providers/app_breakpoint_provider.dart — использование в smart
 return ResponsiveBuilder(
-  phone: ChatListView(isDense: false, ...),
-  tablet: ChatListView(isDense: true, ...),
-  desktop: ChatListView(isDense: true, ...),
+  phone: (_) => ChatListView(isDense: false, ...),
+  tablet: (_) => ChatListView(isDense: true, ...),
+  desktop: (_) => ChatListView(isDense: true, ...),
 );
 ```
 
@@ -306,6 +306,8 @@ return ResponsiveBuilder(
 | Desktop | широкий rail / sidebar + optional right pane (info) | master–detail + панель информации о чате |
 
 **Правило:** маршруты (`/chats`, `/chats/:id`) общие; меняется только то, как shell **вкладывает** дочерние routes (nested navigator / `StatefulShellRoute` + split view).
+
+Контракт `NavShell`, стек навигатора ветки и граница с `ChatsShellScreen` — [§4.11](#411-navshell). Подключение бара — [§4.9](#49-как-подключается-bottom-navigation-bar).
 
 ### 4.3. Master–detail (chats / groups)
 
@@ -482,7 +484,7 @@ Firebase / WebRTC / file picker могут отличаться по платф�
 | `utils/constants/breakpoints.dart` | `enum AppBreakpoint { phone, tablet, desktop }` + пороги `TBreakpoints` |
 | `utils/providers/app_breakpoint_provider.dart` | `@riverpod appBreakpointProvider` + smart-helper `ResponsiveBuilder` |
 
-Пороги: `phone` `< 600`, `tablet` `600 … 1023`, `desktop` `≥ 1024`. Источник ширины — `MediaQuery.sizeOf(context)` или `Window` на desktop/web. Провайдер пересчитывает это значение один раз; smart-экраны пороги не дублируют (прямой `MediaQuery` в фичах запрещён, см. §14 DON'T). API `ResponsiveBuilder` — в [§4.1.1](#411-responsivebuilder).
+Пороги: `phone` `< 600`, `tablet` `600 … 1023`, `desktop` `≥ 1024`. Источник ширины — `PlatformDispatcher.implicitView` (`primaryViewLogicalWidth`); smart-экраны пороги не дублируют (прямой `MediaQuery` в фичах запрещён, см. §14 DON'T). API `ResponsiveBuilder` — lazy `WidgetBuilder`, см. [§4.1.1](#411-responsivebuilder).
 
 #### 2. Кто выбирает верстку — Smart-экран
 
@@ -491,9 +493,9 @@ Firebase / WebRTC / file picker могут отличаться по платф�
 ```dart
 // Вариант A — ResponsiveBuilder (предпочтительно, если нужен только child)
 return ResponsiveBuilder(
-  phone: ChatListView(isDense: false, ...),
-  tablet: ChatListView(isDense: true, ...),
-  desktop: ChatListView(isDense: true, ...),
+  phone: (_) => ChatListView(isDense: false, ...),
+  tablet: (_) => ChatListView(isDense: true, ...),
+  desktop: (_) => ChatListView(isDense: true, ...),
 );
 
 // Вариант B — явный switch (когда вокруг breakpoint есть доп. логика)
@@ -550,7 +552,7 @@ features/chats/presentation/
 
 ```mermaid
 flowchart LR
-    W[MediaQuery sizeOf / Window] --> P[appBreakpointProvider]
+    W[FlutterView logical width] --> P[appBreakpointProvider]
     P --> S[ChatsShellScreen Smart]
     R[go_router /chats/:id] --> S
     S --> B{AppBreakpoint}
@@ -672,46 +674,721 @@ flowchart LR
 
 **Резюме:** `chat_list_view` и `chat_thread_view` — переиспользуемые dumb из разных папок; на phone их показывают отдельные smart-screen или один child shell; на desktop **не** мержат фичи — `ChatsShellScreen` кладёт оба view в `TwoPane` и оставляет два независимых Notifier’а.
 
-### 4.9. Где находится вёрстка Bottom Navigation Bar
+### 4.9. Как подключается Bottom Navigation Bar
 
-Bottom Navigation Bar — это **dumb-компонент**, который по архитектуре живёт в `src/shared/widgets/`, потому что это переиспользуемый виджет уровня приложения (не фичи).
+Bottom bar — это **не** часть фичи Chats и **не** отдельный router. Это chrome оболочки вкладок: тема задаёт токены (через `ThemeExtension`), `go_router` держит 4 ветки, smart `NavShell` решает bar vs rail и кладёт бар в `Scaffold.bottomNavigationBar`, dumb `TBottomNavBar` только рисует пункты.
 
-#### Вёрстка самого бара
+Бар **не** Material `BottomNavigationBar` / M3 `NavigationBar`: в Figma активная вкладка — плитка ~76×70 с градиентом (`gradientLightBlue`), поэтому layout кастомный. Токены — `TBottomNavigatorBarTheme` в `ThemeData.extensions`.
+
+Полная настройка `GoRouter` — [§4.10](#410-как-должен-работать-роутинг-go_router). Учебный разбор API — [learn/go-router-material-app.md](../learn/go-router-material-app.md).
+
+#### Роли файлов
+
+| Слой | Файл | Делает | Не делает |
+| --- | --- | --- | --- |
+| Тема | `utils/theme/widget_themes/bottom_navigator_bar_theme.dart` | `TBottomNavigatorBarTheme` (light/dark) — phone bar | не знает маршруты |
+| Тема | `utils/theme/widget_themes/navigation_chrome_theme.dart` | `TNavigationChromeTheme` — rail + sidebar | не знает маршруты |
+| Тема (сборка) | `utils/theme/theme.dart` → `TAppTheme` | кладёт extensions в `ThemeData.extensions` | не монтирует chrome |
+| Конфиг маршрутов | `utils/router/app_router.dart` | `StatefulShellRoute.indexedStack` + 4 ветки | не рисует bar/rail/sidebar |
+| Smart chrome | `utils/router/nav_shell.dart` | breakpoint → bar / rail / sidebar; `goBranch` | тяжёлая вёрстка items |
+| Dumb bar | `shared/widgets/t_bottom_nav_bar.dart` | кастомный bar по props + токены темы | Riverpod, `go_router`, `MediaQuery` |
+| Dumb rail | `shared/widgets/t_navigation_rail.dart` | сжатый chrome 72 (tablet) | Riverpod, `go_router`, `MediaQuery` |
+| Dumb sidebar | `shared/widgets/t_navigation_sidebar.dart` | расширенный chrome 240 (desktop) | Riverpod, `go_router`, `MediaQuery` |
+| Контент вкладок | `features/*/presentation/...` | экраны внутри веток | не содержит `bottomNavigationBar:` |
+
+Auth / onboarding (`/login`, `/register`, `/signup/profile`) **вне** shell — у них нет bottom bar. Глобальный баннер ошибок тоже не в `nav_shell` (§10.5): auth-экраны живут вне вкладок.
+
+#### Цепочка подключения (сверху вниз)
 
 ```
-lib/src/shared/widgets/t_bottom_nav_bar.dart # DUMB TBottomNavBar: 4 вкладки Chats|Groups|Profile|More (phone)
+EChatApp
+  theme: TAppTheme.…  ThemeData.extensions ← TBottomNavigatorBarTheme
+                                          + TNavigationChromeTheme
+  routerConfig: GoRouter
+       └─ StatefulShellRoute.indexedStack
+            builder: (context, state, navigationShell) => NavShell(navigationShell)
+            branches[0..3]: /chats | /groups | /profile | /more
+                 │
+                 ▼
+            NavShell (smart, ConsumerWidget)
+              ref.watch(appBreakpointProvider)
+              index = navigationShell.currentIndex
+              │
+              ├─ phone:
+              │    Scaffold(
+              │      body: navigationShell,              ← контент активной ветки
+              │      bottomNavigationBar: TBottomNavBar( ← здесь подключается бар
+              │        currentIndex: index,
+              │        onDestinationSelected: (i) => navigationShell.goBranch(...),
+              │      ),
+              │    )
+              │
+              ├─ tablet:
+              │    Scaffold(body: Row(
+              │      TNavigationRail(...),              ← 72, icon-only
+              │      Expanded(child: navigationShell),
+              │    ))
+              │
+              └─ desktop:
+                   Scaffold(body: Row(
+                     TNavigationSidebar(...),            ← 240, icon+label
+                     Expanded(child: navigationShell),
+                   ))
 ```
 
-Файл добавлен в структуру каталогов в [§5](#5-структура-каталогов). Это глупый виджет: без Riverpod, без `ref`, без `MediaQuery`. Он получает от smart-shell данные через props (выбранную вкладку + `onDestinationSelected`) и просто рисует `BottomNavigationBar` — тело бара и пункты вкладок.
+Ключевой момент: слот Flutter — **`Scaffold.bottomNavigationBar`**. Бар появляется только когда `NavShell` на phone возвращает `Scaffold` с этим параметром. На wide тот же `NavShell` отдаёт другую раскладку без `bottomNavigationBar`.
 
-#### Кто выбирает, что показывать (smart-слой)
+#### 1. Тема (визуал без логики)
 
-Сама вёрстка бара — dumb, но **решение, когда показывать bar или rail**, принимает умный shell:
+`TBottomNavigatorBarTheme` — `ThemeExtension`: фон, inactive / selected foreground, `selectedGradient`, высота бара, radius, тень, размеры плитки (76×70), стиль лейбла. `TAppTheme.lightTheme` / `darkTheme` регистрируют `TBottomNavigatorBarTheme.light` / `.dark` в `ThemeData.extensions`.
+
+Dumb-бар **не** хардкодит цвета Figma — читает через `TBottomNavigatorBarTheme.of(context)`. Смена light/dark не требует правок в `TBottomNavBar`. M3 `NavigationBarThemeData` / `ThemeData.navigationBarTheme` для этого бара **не** используются (градиентная плитка туда не укладывается).
+
+#### 2. Router отдаёт shell, не бар
+
+В `app_router.dart` authenticated-зона — один `StatefulShellRoute.indexedStack`. Его `builder` **обязан** обернуть контент в `NavShell` и передать `StatefulNavigationShell`:
+
+```dart
+StatefulShellRoute.indexedStack(
+  builder: (context, state, navigationShell) {
+    return NavShell(navigationShell: navigationShell);
+  },
+  branches: [
+    StatefulShellBranch(routes: [/* /chats, /chats/:id */]),
+    StatefulShellBranch(routes: [/* /groups, /groups/:id */]),
+    StatefulShellBranch(routes: [/* /profile */]),
+    StatefulShellBranch(routes: [/* /more */]),
+  ],
+)
+```
+
+Индекс вкладки = индекс ветки: `0` Chats, `1` Groups, `2` Profile, `3` More. Порядок `branches` и порядок items в `TBottomNavBar` **должны совпадать**.
+
+`navigationShell` — одновременно виджет (тело вкладки) и контроллер (`currentIndex`, `goBranch`).
+
+#### 3. Smart `NavShell`: куда именно кладётся бар
+
+```dart
+// utils/router/nav_shell.dart — целевой каркас
+class NavShell extends ConsumerWidget {
+  const NavShell({super.key, required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bp = ref.watch(appBreakpointProvider);
+    final index = navigationShell.currentIndex;
+
+    void onSelect(int i) {
+      navigationShell.goBranch(
+        i,
+        // повторный тап по активной вкладке → сброс стека ветки к корню
+        initialLocation: i == index,
+      );
+    }
+
+    if (bp == AppBreakpoint.phone) {
+      return Scaffold(
+        body: navigationShell,
+        bottomNavigationBar: TBottomNavBar(
+          currentIndex: index,
+          onDestinationSelected: onSelect,
+        ),
+      );
+    }
+
+    final chrome = bp == AppBreakpoint.tablet
+        ? TNavigationRail(
+            currentIndex: index,
+            onDestinationSelected: onSelect,
+          )
+        : TNavigationSidebar(
+            currentIndex: index,
+            onDestinationSelected: onSelect,
+          );
+
+    return Scaffold(
+      body: Row(
+        children: [
+          chrome,
+          Expanded(child: navigationShell),
+        ],
+      ),
+    );
+  }
+}
+```
+
+| Ситуация | Поведение |
+| --- | --- |
+| Тап другой вкладки | `goBranch(i)` — стек предыдущей вкладки **сохраняется** (`indexedStack`) |
+| Повторный тап той же | `goBranch(i, initialLocation: true)` — например с `/chats/42` обратно на `/chats` |
+| Открытие чата | **не** через bar; smart фичи делает `context.go('/chats/$id')` внутри ветки |
+| Resize phone → tablet | тот же shell: bar размонтируется, появляется rail; location не меняется |
+
+Стек страниц внутри `navigationShell` (`/chats` под `/chats/:id`, bar остаётся снаружи навигатора ветки) — [§4.11](#411-navshell).
+
+#### Как side chrome оказывается сбоку экрана
+
+На wide `NavShell` **не** возвращает один rail/sidebar. Он возвращает весь экран: `Scaffold` → `body: Row` → chrome слева + контент справа.
+
+`StatefulNavigationShell` сам chrome не позиционирует — он только **контент активной ветки**. Положение «слева» задаёт порядок детей в `Row`:
+
+| Child в `Row` | Ширина | Что на экране |
+| --- | --- | --- |
+| `TNavigationRail` | ~72 dp (tablet, icon-only) | знак логотипа, иконки вкладок, опционально аватар |
+| `TNavigationSidebar` | ~240 dp (desktop) | полный логотип, иконки+лейблы, Dark Mode, профиль |
+| `Expanded(child: navigationShell)` | вся оставшаяся ширина | контент ветки (список, thread, profile…) |
+
+Токены rail/sidebar — `TNavigationChromeTheme` (`ThemeExtension`), отдельно от `TBottomNavigatorBarTheme`. Высота на весь экран: `Scaffold.body`; `Row` растягивает детей по вертикали.
+
+Phone vs wide — одна идея, разные слоты:
+
+| Breakpoint | Куда chrome | Куда `navigationShell` |
+| --- | --- | --- |
+| phone | `Scaffold.bottomNavigationBar: TBottomNavBar` | `body` |
+| tablet | первый child `Row`: `TNavigationRail` | второй child `Expanded` |
+| desktop | первый child `Row`: `TNavigationSidebar` | второй child `Expanded` |
+
+На wide внутри `navigationShell` фича может добавить ещё колонки (master–detail). Типичный экран Chats — **три** вертикальные полосы:
 
 ```
-lib/src/utils/router/nav_shell.dart       # SMART UI: BottomNavBar (Phone) / NavigationRail (Wide)
-lib/src/utils/router/app_router.dart      # CONFIG: GoRouter tree & Auth Guards
+Row                                          ← NavShell (chrome приложения)
+├─ TNavigationRail | TNavigationSidebar      ← 1: вкладки Chats|Groups|Profile|More
+└─ Expanded
+   └─ navigationShell → ChatsShellScreen
+        └─ TwoPane                           ← уже фича chats (§4.3)
+             ├─ список диалогов              ← 2
+             └─ thread / empty               ← 3
 ```
 
-Здесь читается `appBreakpointProvider` (в `nav_shell.dart`, см. §4.1):
+Side chrome остаётся chrome приложения; list + thread — композиция `ChatsShellScreen`, не `NavShell`. См. также [layouts-tablet-desktop.md](./layouts-tablet-desktop.md) §3.
 
-- `phone` → dumb `TBottomNavBar` из `src/shared/widgets/t_bottom_nav_bar.dart`;
-- `tablet` / `desktop` → dumb `TNavigationRail` (в том же `shared/widgets/`).
+#### 4. Dumb `TBottomNavBar`
 
-*Совет на будущее:* Если проект сильно разрастётся, маршруты фич (из `app_router.dart`) можно будет разбить на отдельные файлы (например, `chats_routes.dart`), чтобы `app_router.dart` собирал их как модули. Также можно использовать библиотеку `go_router_builder` для кодогенерации типизированных маршрутов.
+```
+lib/src/shared/widgets/t_bottom_nav_bar.dart
+```
 
-#### Схема
+| Prop | Тип | Откуда берёт smart |
+| --- | --- | --- |
+| `currentIndex` | `int` | `navigationShell.currentIndex` |
+| `onDestinationSelected` | `ValueChanged<int>` | замыкание на `goBranch` |
+
+Внутри — кастомный layout (Figma Navbar): `Row` из четырёх пунктов Чаты · Группы · Профиль · Ещё. Inactive — outline SVG + лейбл; active — плитка с `selectedGradient` и bold SVG (`applyColorFilter: false`). Токены — `TBottomNavigatorBarTheme.of`. Без импорта `go_router` / Riverpod. Лейблы и имена иконок — константы виджета; path’ы (`/groups`) dumb **не** знает. Порядок пунктов **обязан** совпадать с `branches` shell (`0…3`).
+
+#### Поток события «пользователь нажал Groups»
 
 ```mermaid
-flowchart LR
-    BP[appBreakpointProvider] --> NS[nav_shell.dart Smart]
-    NS -->|phone| BBN[t_bottom_nav_bar.dart TBottomNavBar]
-    NS -->|tablet desktop| NR[NavigationRail Dumb]
-    BBN -->|StatefulShellRoute| Tabs[Chats Groups Profile More]
-    NR --> Tabs
+sequenceDiagram
+  participant U as Пользователь
+  participant Bar as TBottomNavBar Dumb
+  participant NS as NavShell Smart
+  participant Shell as StatefulNavigationShell
+  participant GR as GoRouter
+
+  U->>Bar: тап index=1
+  Bar->>NS: onDestinationSelected(1)
+  NS->>Shell: goBranch(1)
+  Shell->>GR: location → /groups
+  GR-->>NS: currentIndex=1, body=Groups ветка
+  NS-->>Bar: currentIndex=1 (selected)
 ```
 
-**Резюме:** вёрстка Bottom Navigation Bar находится в dumb-виджете `TBottomNavBar` (`src/shared/widgets/t_bottom_nav_bar.dart`) — там тело бара и пункты вкладок; а умная логика выбора между bar и rail — в `utils/router/nav_shell.dart`. Дерево маршрутов и Auth Guards лежат отдельно в `utils/router/app_router.dart`. Так соблюдается правило «Smart выбирает раскладку, Dumb её рисует» (§3.1).
+#### Почему бар нельзя класть в feature-screen
+
+| Анти-паттерн | Почему ломается |
+| --- | --- |
+| `bottomNavigationBar` в `ChatListScreen` | На `/login` бара нет; на `/chats/:id` bar дублируется или пропадает; wide не нужен bar |
+| `context.go('/groups')` внутри dumb-бара | dumb знает path; хуже контроль «повторный тап → корень» |
+| Отдельный bar «для tablet» | нарушает §4.2: один shell, chrome выбирается breakpoint’ом |
+| Цвета / градиент в виджете вместо `TBottomNavigatorBarTheme` | light/dark и Figma-токены разъезжаются |
+| M3 `NavigationBar` «как проще» | нельзя отрисовать градиентную плитку 76×70 из макета |
+
+#### Схема компонентов
+
+```mermaid
+flowchart TB
+  Theme["TAppTheme.extensions → TBottomNavigatorBarTheme"] --> App[EChatApp]
+  App --> GR[GoRouter]
+  GR --> SSR[StatefulShellRoute.indexedStack]
+  SSR --> NS[NavShell Smart]
+  SSR --> B0["branch0 /chats"]
+  SSR --> B1["branch1 /groups"]
+  SSR --> B2["branch2 /profile"]
+  SSR --> B3["branch3 /more"]
+  BP[appBreakpointProvider] --> NS
+  NS -->|phone bottomNavigationBar| Bar[TBottomNavBar]
+  NS -->|tablet| Rail[TNavigationRail]
+  NS -->|desktop| Side[TNavigationSidebar]
+  Bar -->|onDestinationSelected| GB[goBranch]
+  Rail --> GB
+  Side --> GB
+  GB --> SSR
+```
+
+**Резюме §4.9:** `TBottomNavigatorBarTheme` + `TNavigationChromeTheme` (`ThemeExtension`) → `GoRouter` / `StatefulShellRoute` → smart `NavShell`: phone — `TBottomNavBar`; tablet — `TNavigationRail` (72); desktop — `TNavigationSidebar` (240) → тап → `goBranch`. Chrome — dumb в `shared/widgets/`; раскладка и связь с ветками — только в `utils/router/nav_shell.dart`. Стек ветки и граница с shell фичи — [§4.11](#411-navshell).
+
+---
+
+### 4.10. Как должен работать роутинг (go_router)
+
+Единственный пакет навигации — **`go_router`**. Не `auto_route`, не ручной `Navigator` 2.0 / `onGenerateRoute` для feature-экранов. Правило: `.cursor/rules/go-router.mdc`.
+
+Идея: **location (URL) — источник правды**. UI (в т.ч. bar и master–detail) подстраивается под `/chats/42`; не наоборот. Один path работает на phone (stack) и desktop (split) — меняется композиция shell (§4.3), не дерево маршрутов.
+
+#### Файлы каркаса
+
+| Файл | Ответственность |
+| --- | --- |
+| `utils/providers/app_router_provider.dart` *или* notifier в `app_router.dart` | `@Riverpod(keepAlive: true)` создаёт / держит `GoRouter` |
+| `utils/router/app_router.dart` | дерево `GoRoute` / `StatefulShellRoute`, `redirect`, enum path’ов |
+| `utils/router/nav_shell.dart` | SMART chrome вкладок ([§4.9](#49-как-подключается-bottom-navigation-bar)) |
+| `src/app.dart` | `MaterialApp.router(routerConfig: …)` + тема + баннер (§10.5) |
+
+Один `GoRouter` на phone / tablet / desktop. Отдельных деревьев «для tablet» нет.
+
+#### Шаг 1. `MaterialApp.router`
+
+```dart
+// src/app.dart — целевой каркас
+class EChatApp extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(appRouterProvider);
+
+    return MaterialApp.router(
+      theme: TAppTheme.lightTheme,
+      darkTheme: TAppTheme.darkTheme,
+      themeMode: ThemeMode.system,
+      routerConfig: router,
+      builder: (context, child) {
+        // Stack: navigator + TErrorBannerWidget (§10.5)
+        return /* … */;
+      },
+    );
+  }
+}
+```
+
+После перехода **не** использовать `home` / `routes` / `onGenerateRoute` для фич. Диалоги и bottom sheet — по-прежнему `showModalBottomSheet` / `showDialog` (локальный overlay, не feature-route).
+
+#### Шаг 2. Провайдер `GoRouter`
+
+`keepAlive: true` — роутер не dispose при смене экрана.
+
+```dart
+@Riverpod(keepAlive: true)
+GoRouter appRouter(Ref ref) {
+  return GoRouter(
+    initialLocation: '/chats',
+    redirect: (context, state) => authRedirect(/* session */, state),
+    routes: appRoutes,
+  );
+}
+```
+
+Альтернатива (как в черновике кода): `@Riverpod(keepAlive: true) class AppRouter extends _$AppRouter` с `GoRouter build()`. Суть та же — один keepAlive-экземпляр на приложение.
+
+Чтобы `redirect` реагировал на login/logout без смены location вручную:
+
+- `refreshListenable` на stream auth, или
+- `ref.listen(currentUserProvider, …)` → `router.refresh()`.
+
+#### Шаг 3. Дерево маршрутов
+
+Логическая карта (согласована с `AppRoute` в коде):
+
+```
+Вне shell (без bottom bar / rail):
+  /login
+  /register
+  /signup/profile
+
+StatefulShellRoute.indexedStack  ← authenticated chrome (NavShell)
+  branch 0  /chats
+            /chats/:id
+  branch 1  /groups
+            /groups/:id
+  branch 2  /profile
+  branch 3  /more
+```
+
+Почему auth снаружи: Login не должен показывать вкладки Chats | Groups | Profile | More. Shell — рамка **уже вошедшего** пользователя.
+
+```dart
+// utils/router/app_router.dart — целевой каркас веток
+final List<RouteBase> appRoutes = [
+  GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+  GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+  GoRoute(path: '/signup/profile', builder: (_, __) => const UserInfoScreen()),
+  StatefulShellRoute.indexedStack(
+    builder: (context, state, navigationShell) =>
+        NavShell(navigationShell: navigationShell),
+    branches: [
+      StatefulShellBranch(routes: [
+        GoRoute(
+          path: '/chats',
+          builder: (_, __) => const ChatsShellScreen(),
+          routes: [
+            GoRoute(
+              path: ':id',
+              builder: (_, state) => ChatsShellScreen(
+                selectedChatId: state.pathParameters['id'],
+              ),
+            ),
+          ],
+        ),
+      ]),
+      // /groups (+ :id), /profile, /more — по тому же шаблону
+    ],
+  ),
+];
+```
+
+`ChatsShellScreen` на phone показывает list **или** thread; на tablet/desktop — `TwoPane` ([§4.3](#43-masterdetail-chats--groups)). Path один. Полное дерево четырёх веток (`/groups/:id/info`, `/groups/create`, `/profile/edit`) и стек страниц под `NavShell` — [§4.11](#411-navshell).
+
+`StatefulShellRoute.indexedStack` сохраняет состояние вкладок: ушёл в Groups и вернулся в Chats — список и скролл на месте.
+
+#### Шаг 4. Auth guard (`redirect`)
+
+```dart
+String? authRedirect(/* current user + profile */, GoRouterState state) {
+  final loc = state.matchedLocation;
+  final loggingIn = loc == '/login' || loc == '/register';
+  final onboarding = loc == '/signup/profile';
+  final signedIn = /* user != null */;
+  final hasProfile = /* профиль в Firestore есть */;
+
+  if (!signedIn && !loggingIn) return '/login';
+  if (signedIn && !hasProfile && !onboarding) return '/signup/profile';
+  if (signedIn && hasProfile && (loggingIn || onboarding)) return '/chats';
+  return null; // продолжить запрошенный location
+}
+```
+
+Источник сессии: `FirebaseAuth.authStateChanges()` → `currentUserProvider`. Подробности — [firebase-registration.md §9](./firebase-registration.md#9-auth-guard-go_router). Пока Auth не готов — `redirect` может всегда возвращать `null`.
+
+#### Шаг 5. API навигации (кто и чем ходит)
+
+| Действие | API | Кто вызывает |
+| --- | --- | --- |
+| Открыть чат / сменить location в ветке | `context.go('/chats/$id')` или `ref.read(appRouterProvider).go(...)` | smart-screen / shell фичи |
+| Положить экран поверх (редко) | `context.push('/…')` | smart |
+| Сменить вкладку | `navigationShell.goBranch(i)` | только `NavShell` (из callback бара/rail) |
+| Назад после `push` | `context.pop()` | smart |
+| Системный диалог | `showDialog` / `showModalBottomSheet` | smart; не через `GoRoute` без нужды |
+
+**Dumb** (`*_view.dart`, `TBottomNavBar`) роутер не вызывает — только callbacks (`onChatTap`, `onDestinationSelected`).
+
+Разница `goBranch` vs `go('/groups')` для вкладок: `goBranch` явно переключает ветку shell и умеет `initialLocation` (сброс стека). Для тапа по bar/rail в проекте — **только** `goBranch`.
+
+#### Deep links и параметры
+
+- `/chats/:id` → `state.pathParameters['id']`
+- при необходимости query: `state.uri.queryParameters`
+- deep link с холодного старта проходит тот же `redirect` и то же дерево
+
+#### Сквозной сценарий
+
+1. Пользователь не авторизован открывает приложение → `redirect` → `/login` (бара нет).
+2. Успешный login → `go('/chats')` или redirect на `/chats` → `NavShell` + bar (phone).
+3. Тап Groups на bar → `goBranch(1)` → location `/groups`, bar подсвечивает index 1, стек Chats сохранён.
+4. Тап чата в списке → smart `go('/chats/$id')` → на phone полный thread; на desktop split; bar остаётся (мы всё ещё в shell).
+5. Logout → redirect `/login` → shell и bar размонтируются.
+
+```mermaid
+flowchart TB
+  Pub[go_router в pubspec] --> Prov[appRouterProvider keepAlive]
+  Prov --> GR[GoRouter]
+  GR --> Redir[redirect]
+  GR --> Routes[appRoutes]
+  Routes --> Auth["/login /register /signup/profile"]
+  Routes --> SSR[StatefulShellRoute]
+  SSR --> NS[NavShell]
+  NS -->|phone| Bar[TBottomNavBar §4.9]
+  App[EChatApp MaterialApp.router] --> Prov
+  Smart[Feature smart] -->|go / push| GR
+  NS -->|goBranch| SSR
+```
+
+#### Порядок внедрения (roadmap §0.4)
+
+1. Провайдер + заготовка `GoRouter` / `appRoutes` (path’ы и ветки).
+2. `EChatApp` → `MaterialApp.router`.
+3. `NavShell` + `StatefulShellRoute` (сначала можно без bar: `Scaffold(body: navigationShell)`).
+4. Phone: `TBottomNavBar` + `goBranch` ([§4.9](#49-как-подключается-bottom-navigation-bar)).
+5. Tablet: `TNavigationRail`; desktop: `TNavigationSidebar`.
+6. `redirect` + `currentUserProvider` (фаза Auth).
+7. Master–detail builders для `/chats/:id`, `/groups/:id`.
+
+#### DO / DON'T
+
+| DO | DON'T |
+| --- | --- |
+| Один `GoRouter` + `MaterialApp.router` | `home` / `onGenerateRoute` / второй router «для desktop» |
+| Auth-маршруты вне `StatefulShellRoute` | Login внутри shell с bottom bar |
+| Вкладки через `goBranch` | `Navigator.push` для смены вкладки |
+| Навигация из smart | `go_router` / `ref` в dumb |
+| Общие path на всех ширинах | Копии маршрутов `/tablet/chats` |
+| Guards в `redirect` | Только проверки auth размазанные по screen’ам без центрального guard |
+
+**Резюме §4.10:** `appRouterProvider` создаёт `GoRouter` → `EChatApp` отдаёт его в `routerConfig` → auth снаружи shell, четыре вкладки внутри `StatefulShellRoute` → chrome (bar/rail) рисует `NavShell`, контент — feature smart по одним path. Подключение бара — [§4.9](#49-как-подключается-bottom-navigation-bar); стек `NavShell` — [§4.11](#411-navshell); теория API — [learn/go-router-material-app.md](../learn/go-router-material-app.md).
+
+---
+
+### 4.11. NavShell
+
+`NavShell` — единственный smart-chrome уже вошедшего пользователя. Класс живёт в `lib/src/utils/router/nav_shell.dart`. Его создаёт `builder` у `StatefulShellRoute.indexedStack` и больше никто: отдельного `GoRoute` на `NavShell` нет.
+
+Он держит рамку приложения (bar / rail / sidebar) и слот контента. В слот он кладёт `navigationShell` — виджет `go_router`, за которым стоят четыре навигатора вкладок. Список чатов, переписку и `TwoPane` собирает shell фичи внутри ветки ([§4.3](#43-masterdetail-chats--groups)), не `NavShell`.
+
+Визуал пунктов и токены темы — [§4.9](#49-как-подключается-bottom-navigation-bar). Дерево path, `redirect` и кто вызывает `go` / `goBranch` — [§4.10](#410-как-должен-работать-роутинг-go_router). Здесь — как `NavShell` сидит над ветками и что остаётся на экране при `/chats` и `/chats/:id`.
+
+#### Два shell
+
+В документе слово «shell» про два разных класса. Путать их нельзя: у них разные файлы, разный срок жизни и разный вход.
+
+| | `NavShell` | `ChatsShellScreen` / `GroupsShellScreen` |
+| --- | --- | --- |
+| Где | `utils/router/nav_shell.dart` | `features/<feature>/presentation/shell/` |
+| Кто создаёт | `builder` `StatefulShellRoute` | `builder` корня ветки и дочернего `:id` |
+| Живёт | всю authenticated-зону, на всех четырёх вкладках | пока открыта своя ветка |
+| Вход | `StatefulNavigationShell` | id из `pathParameters` дочернего сегмента |
+| Смотрит | `appBreakpointProvider` | контроллеры своей фичи + breakpoint + id |
+| Рисует | bar, rail или sidebar и слот контента | list, thread или `TwoPane` / `ThreePane` |
+| Меняет вкладку | `navigationShell.goBranch` | не вызывает `goBranch` |
+| Открывает чат | нет | `context.go('/chats/$id')` из callback списка |
+
+Dumb-chrome (`TBottomNavBar`, `TNavigationRail`, `TNavigationSidebar`) — третий слой: рисует пункты по `currentIndex` и `onDestinationSelected`. Riverpod и `go_router` туда не импортируются.
+
+#### Контракт класса
+
+```dart
+// utils/router/nav_shell.dart — целевой каркас
+class NavShell extends ConsumerWidget {
+  const NavShell({super.key, required this.navigationShell});
+
+  /// Тело активной ветки и контроллер вкладок (currentIndex, goBranch).
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bp = ref.watch(appBreakpointProvider);
+    // phone → Scaffold + bottomNavigationBar
+    // tablet / desktop → Scaffold → Row(chrome, Expanded(navigationShell))
+  }
+}
+```
+
+Полный `build` с `TBottomNavBar` / `TNavigationRail` / `TNavigationSidebar` — в [§4.9](#49-как-подключается-bottom-navigation-bar). `NavShell` подписывается только на `appBreakpointProvider`. Контроллеры чатов, групп и профиль он не читает и `pathParameters` не разбирает: id нужен shell фичи, который уже лежит внутри ветки.
+
+`navigationShell` приходит аргументом от `go_router`, не из провайдера. Это сразу и виджет (его кладут в `body` или в `Expanded`), и контроллер:
+
+| Член | Зачем `NavShell` |
+| --- | --- |
+| виджет | контент активной ветки; внутри — `IndexedStack` из четырёх навигаторов |
+| `currentIndex` | какой пункт chrome подсветить (`0`…`3`) |
+| `goBranch(i)` | переключить ветку, стек остальных сохранить |
+| `goBranch(i, initialLocation: true)` | повторный тап по уже активной вкладке: сбросить её стек к корню |
+
+Индекс ветки совпадает с порядком пунктов chrome: `0` Чаты, `1` Группы, `2` Профиль, `3` Ещё. Этот порядок задаёт список `branches` в `app_router.dart`. `NavShell` пути вкладок не знает.
+
+Дополнительные props rail и sidebar (имя для аватара, badge непрочитанных, тап по «Тёмный режим») в dumb передаёт тоже `NavShell`, когда появятся соответствующие данные. Сами `TNavigationRail` и `TNavigationSidebar` провайдеры не читают.
+
+#### Место в дереве маршрутов
+
+Auth стоит рядом с shell, снаружи. Пока location — `/login`, `/register` или `/signup/profile`, `builder` shell не вызывается и `NavShell` в дереве нет.
+
+У каждой вкладки ровно один корневой `GoRoute` внутри своего `StatefulShellBranch`. Detail (`:id`) — дочерний `routes` этого корня, а не второй элемент `StatefulShellBranch.routes`.
+
+```dart
+// utils/router/app_router.dart
+GoRouter(
+  routes: [
+    GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+    GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+    GoRoute(path: '/signup/profile', builder: (_, __) => const UserInfoScreen()),
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) {
+        return NavShell(navigationShell: navigationShell);
+      },
+      branches: [
+        // 0 — Chats. Ветка держит один корень; :id вложен в него.
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/chats',
+              builder: (_, __) => const ChatsShellScreen(),
+              routes: [
+                GoRoute(
+                  path: ':id', // location по-прежнему /chats/:id
+                  builder: (_, state) => ChatsShellScreen(
+                    selectedChatId: state.pathParameters['id'],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        // 1 — Groups. Тот же приём.
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/groups',
+              builder: (_, __) => const GroupsShellScreen(),
+              routes: [
+                // Статический сегмент выше :id, иначе «create» совпадёт с параметром.
+                GoRoute(
+                  path: 'create', // /groups/create
+                  builder: (_, __) => const CreateGroupScreen(),
+                ),
+                GoRoute(
+                  path: ':id', // /groups/:id
+                  builder: (_, state) => GroupsShellScreen(
+                    selectedGroupId: state.pathParameters['id'],
+                  ),
+                  routes: [
+                    // /groups/:id/info — child :id, id наследуется.
+                    GoRoute(
+                      path: 'info',
+                      builder: (_, state) => GroupInfoScreen(
+                        groupId: state.pathParameters['id']!,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        // 2 — Profile. /profile/edit — child этого корня, не отдельная ветка.
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/profile',
+              builder: (_, __) => const ProfileScreen(),
+              routes: [
+                GoRoute(
+                  path: 'edit',
+                  builder: (_, __) => const EditProfileScreen(),
+                ),
+              ],
+            ),
+          ],
+        ),
+        // 3 — More
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/more',
+              builder: (_, __) => const MoreScreen(),
+            ),
+          ],
+        ),
+      ],
+    ),
+  ],
+)
+```
+
+Почему `:id` нельзя поставить вторым корнем той же ветки (`routes: [ GoRoute('/chats'), GoRoute('/chats/:id') ]`): для `go_router` иерархия — это поле `routes`, не слэши в строке `path`. Два корневых шаблона дают матч из одной страницы. `context.go('/chats/42')` тогда подменяет стек ветки целиком, и под перепиской нет списка, к которому вернётся `pop`. Вложенный `path: ':id'` оставляет в матче и родителя, и detail.
+
+`ChatsShellScreen` по id и breakpoint выбирает композицию ([§4.3](#43-masterdetail-chats--groups)): на phone один child (список или переписка), на tablet/desktop — `TwoPane`. На `/chats` builder корня создаёт shell без id. На `/chats/:id` builder ребёнка передаёт `selectedChatId`.
+
+#### Стек виджетов
+
+`indexedStack` кладёт под `NavShell` четыре навигатора и показывает один. Остальные остаются в дереве со своим стеком страниц.
+
+```
+NavShell                                      ← один на всю authenticated-зону
+└─ Scaffold
+   ├─ chrome: TBottomNavBar | Rail | Sidebar  ← слот зависит от breakpoint (§4.9)
+   └─ navigationShell
+      └─ IndexedStack
+         ├─ [0] Navigator Chats
+         ├─ [1] Navigator Groups
+         ├─ [2] Navigator Profile
+         └─ [3] Navigator More
+```
+
+Дальше — только навигатор ветки 0. Chrome снаружи этого навигатора, поэтому при открытии чата bar и rail не снимаются.
+
+**`/chats`, ветка только что открыта.** В навигаторе одна страница:
+
+```
+Navigator Chats
+└─ ChatsShellScreen()                 ← /chats, id нет
+```
+
+На phone это список. На tablet/desktop тот же класс рисует `TwoPane` со списком и пустой деталью.
+
+**`/chats/42` после `go('/chats/42')` или холодного старта по этому URL.** Матч — пара `[/chats, :id]`, в навигаторе две страницы, видна верхняя:
+
+```
+Navigator Chats
+├─ ChatsShellScreen()                         ← /chats, под перепиской
+└─ ChatsShellScreen(selectedChatId: '42')     ← видимая страница
+```
+
+| Ширина | Что рисует видимая страница | Что лежит под ней |
+| --- | --- | --- |
+| phone | только переписка | `ChatsShellScreen()` со списком; `pop` его показывает |
+| tablet / desktop | `TwoPane(список, переписка)` | предыдущая страница ветки; на экране её нет |
+
+Левая колонка на wide — это список, который заново собрал **верхний** `ChatsShellScreen`, а не скрытая страница под ним и не `NavShell`. `NavShell` на обеих ширинах один и тот же: меняется chrome и то, что shell фичи положил в страницу ветки.
+
+Группы устроены так же. `/groups/42` — две страницы в навигаторе ветки 1 (`GroupsShellScreen` и `GroupsShellScreen` с id). `/groups/42/info` добавляет третью, `GroupInfoScreen`, поверх переписки той же ветки. `/groups/create` — отдельная страница того же навигатора от корня `/groups`, не от `:id`.
+
+#### Что переживает переход
+
+| Событие | `NavShell` | Навигатор ветки | Location |
+| --- | --- | --- | --- |
+| Тап другой вкладки, `goBranch(1)` | тот же экземпляр, `currentIndex` → 1 | стек Chats, включая открытый `:id`, остаётся в `IndexedStack` | `/groups` (или более глубокий URL, если стек Groups был непустой) |
+| Возврат `goBranch(0)` | `currentIndex` → 0 | верх страницы Chats тот же, что до ухода | снова `/chats` или `/chats/:id` |
+| Повторный тап активной вкладки | `goBranch(i, initialLocation: true)` | стек этой ветки сбрасывается к корню | `/chats`, `/groups`, `/profile` или `/more` |
+| `go('/chats/$id')` из списка | index остаётся 0, подсветка «Чаты» | поверх корня кладётся страница с id | `/chats/:id` |
+| `pop` с переписки | chrome на месте | верхняя страница снимается, виден корень ветки | `/chats` |
+| Resize phone → tablet | тот же `NavShell`, в `Row` встаёт rail вместо bar | стек страниц не трогается | не меняется |
+| Logout, `redirect` на `/login` | маршрут shell больше не матчится, `NavShell` размонтируется | навигаторы веток уходят вместе с ним | `/login` |
+| Холодный старт сразу на `/chats/42` | shell строится сразу, index 0 | стек собирается из матча: корень и страница с id | `/chats/42` |
+
+Вкладка, на которую ещё не заходили, свой навигатор получает при первом показе. После этого `indexedStack` хранит его между переключениями: скролл списка и открытый detail не собираются заново.
+
+#### Кто куда кладёт экран
+
+| Куда попасть | Кто вызывает | Где оказывается страница |
+| --- | --- | --- |
+| Другая вкладка | `NavShell` → `goBranch` | верх навигатора этой ветки; chrome остаётся |
+| Чат, группа, info, edit, create | smart фичи → `go` / `push` по path ветки | тот же навигатор ветки, под chrome |
+| Назад по стеку ветки | smart → `pop` | предыдущая страница того же навигатора |
+| Диалог, bottom sheet | smart → `showDialog` / `showModalBottomSheet` | оверлей маршрута, не новый `GoRoute` |
+| Login / register | `redirect` или `go` на auth-path | вне shell, без `NavShell` |
+
+Detail-экраны вкладок (переписка, info, edit) остаются в навигаторе ветки. Отдельный корневой navigator для них не используется: иначе страница закрыла бы bar и rail, хотя пользователь всё ещё внутри вкладки.
+
+#### Граница ответственности
+
+| `NavShell` делает | `NavShell` не делает |
+| --- | --- |
+| выбирает bar, rail или sidebar по `appBreakpointProvider` | не рисует плитки, иконки и градиент — это dumb-chrome |
+| передаёт `currentIndex` и замыкание на `goBranch` | не вызывает `context.go('/groups')` для смены вкладки |
+| кладёт `navigationShell` в `body` или в `Expanded` | не читает `:id` и не строит `TwoPane` |
+| сбрасывает стек ветки повторным тапом | не импортирует экраны фич: их подключает `app_router.dart` |
+| живёт только на маршрутах внутри `StatefulShellRoute` | не вешает баннер ошибок (§10.5) и не оборачивает `/login` |
+
+#### DO / DON'T
+
+| DO | DON'T |
+| --- | --- |
+| Один `NavShell` на `StatefulShellRoute.indexedStack` | Отдельный shell «для tablet» и второй router |
+| Четыре `StatefulShellBranch` в порядке пунктов chrome | `/chats` и `/chats/:id` как два корня одной ветки |
+| Смена вкладки только через `goBranch` из `NavShell` | `bottomNavigationBar` в `ChatListScreen` или другом feature-screen |
+| Detail — `routes` корня своей ветки | Полноэкранный thread маршрутом рядом с shell, из-за которого пропадает chrome |
+| На wide колонки list + thread внутри `ChatsShellScreen` | Собирать `TwoPane` в `NavShell` |
+
+**Резюме §4.11:** `StatefulShellRoute.indexedStack` создаёт `NavShell` и передаёт ему `StatefulNavigationShell`. `NavShell` рисует chrome по breakpoint и оставляет контент навигатору активной ветки. У ветки один корневой `GoRoute`; `:id` и прочие detail — его `routes`, поэтому `go('/chats/42')` кладёт переписку поверх списка, а bar/rail остаются. Композицию list + thread делает `ChatsShellScreen` на видимой странице ветки ([§4.3](#43-masterdetail-chats--groups)), не `NavShell`.
 
 ---
 
@@ -738,6 +1415,7 @@ lib/
     │   │   └── widget_themes/       # темы отдельных виджетов
     │   │       ├── appbar_theme.dart
     │   │       ├── bottom_navigator_bar_theme.dart
+    │   │       ├── navigation_chrome_theme.dart  # rail + sidebar
     │   │       ├── elevated_button_theme.dart
     │   │       ├── snack_bar_theme.dart
     │   │       ├── switch_theme.dart
@@ -745,17 +1423,21 @@ lib/
     │   │       ├── text_field_theme.dart
     │   │       └── text_theme.dart
     │   ├── validators/              # валидаторы
-    │   ├── router/                  # go_router
-    │   │   ├── app_router.dart      # CONFIG: GoRouter tree & Auth Guards
-    │   │   └── nav_shell.dart       # SMART UI: BottomNavBar (Phone) / NavigationRail (Wide)
+    │   ├── router/                  # go_router — см. §4.9, §4.10, §4.11
+    │   │   ├── app_router.dart      # CONFIG: GoRouter tree, AppRoute, Auth Guards
+    │   │   └── nav_shell.dart       # SMART: bar (phone) / rail (tablet) / sidebar (desktop)
     │   └── providers/               # общие Riverpod-провайдеры
     │       ├── app_breakpoint_provider.dart  # appBreakpointProvider + ResponsiveBuilder
+    │       ├── app_router_provider.dart      # keepAlive GoRouter (или notifier в app_router.dart)
     │       └── error_banner_provider.dart    # keepAlive ErrorBannerState? — глобальный баннер ошибки
     │
     ├── shared/
     │   ├── widgets/                 # DUMB: TChatButton, TAvatar, TChatBubble…
-    │   │   ├── t_bottom_nav_bar.dart  # DUMB: TBottomNavBar — 4 вкладки (phone)
-    │   │   └── t_error_banner_widget.dart     # DUMB: TErrorBannerWidget — карточка баннера (message + onClose)
+    │   │   ├── t_bottom_nav_bar.dart       # DUMB: TBottomNavBar — 4 вкладки (phone)
+    │   │   ├── t_navigation_rail.dart      # DUMB: TNavigationRail — chrome 72 (tablet)
+    │   │   ├── t_navigation_sidebar.dart   # DUMB: TNavigationSidebar — chrome 240 (desktop)
+    │   │   ├── t_logo.dart                 # DUMB: TLogo — SVG знак / полный
+    │   │   └── t_error_banner_widget.dart  # DUMB: TErrorBannerWidget — баннер ошибки
     │   └── layouts/                 # DUMB: общие layout-обёртки (не feature-specific)
     │       ├── max_width_box.dart   # MaxWidthBox — формы auth/profile/more на desktop
     │       ├── two_pane.dart        # TwoPane — master–detail (chats/groups, tablet+)
@@ -1657,12 +2339,14 @@ testWidgets('ChatListView shows empty state', (tester) async {
 - Breakpoints только через `appBreakpointProvider` / `utils/constants/breakpoints.dart` + `utils/providers/`.
 - Выбор layout в smart: `ResponsiveBuilder` или `switch` по `AppBreakpoint` (§4.1.1).
 - Master–detail (chats/groups): smart-shell компонует dumb из разных подпапок; общие маршруты `/…` и `/…/:id` (§4.3).
+- Роутинг: `MaterialApp.router` + один `GoRouter`; вкладки — `StatefulShellRoute` + `goBranch`; bar только в `NavShell` (§4.9, §4.10, §4.11).
 - Ошибка действия — глобальный баннер: `errorBannerProvider.show(failure: failure)` + `TErrorBannerWidget` в `MaterialApp.builder` (§10.5).
 - Ошибка загрузки экрана — `ErrorView` с `Failure.displayMessage` и `onRetry`.
 
 ### DON'T
 
 - `FirebaseFirestore.instance` в виджетах.
+- `auto_route` / `Navigator.push` для feature-маршрутов; `bottomNavigationBar` внутри feature-screen вместо `NavShell`.
 - `ref.watch` / `WidgetRef` в dumb (`*_view.dart`, shared widgets).
 - Кастомные виджеты без префикса `T` / файла `t_` (`ChatButton`, `EChatButton` — только `TChatButton`).
 - Отдельные Notifier или feature-копии «для tablet» / «для desktop».
@@ -1736,14 +2420,17 @@ flowchart TB
 
 ## Связанные документы
 
-- [roadmap.md](./roadmap.md) — фазы, включая adaptive UI
+- [roadmap.md](./roadmap.md) — фазы, включая adaptive UI и навигацию (§0.4)
+- [../learn/go-router-material-app.md](../learn/go-router-material-app.md) — теория MaterialApp.router + GoRouter
+- [layouts-tablet-desktop.md](./layouts-tablet-desktop.md) — chrome bar/rail на wide
 - [widgetbook.md](./widgetbook.md) — песочница dumb-виджетов: запуск и обновление
 - [shared-widgets.md](./shared-widgets.md) — каталог переиспользуемых UI-компонентов
 - [firebase-database.md](./firebase-database.md) — модели Firestore для DTO/Entity
 - [firebase-setup.md](./firebase-setup.md) — Auth, rules, Functions
-- [firebase-registration.md](./firebase-registration.md) — Sign Up: Email/Password, профиль, guard
+- [firebase-registration.md](./firebase-registration.md) — Sign Up: Email/Password, профиль, Auth guard (§9)
 - [firebase-flutter-connect.md](./firebase-flutter-connect.md) — инициализация Firebase в `main.dart`
 - [firebase-events.md](./firebase-events.md) — Console, логи Functions, `snapshots()`, Analytics
+- [go_router](https://pub.dev/packages/go_router)
 - [Riverpod 3 docs](https://riverpod.dev/)
 - [Freezed](https://pub.dev/packages/freezed)
 - [fpdart](https://pub.dev/packages/fpdart)

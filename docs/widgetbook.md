@@ -30,8 +30,12 @@ widgetbook/
 cd widgetbook
 flutter pub get
 dart run build_runner build
-flutter run -d chrome
+flutter run -d chrome --no-web-resources-cdn --dart-define=ECHAT_ASSET_PACKAGE=flutter_echat
 ```
+
+Флаг `--no-web-resources-cdn` обязателен для Chrome: иначе движок тянет CanvasKit и fallback-шрифты с `gstatic.com`, и при блокировке CDN приложение падает с `Failed to fetch` / `Failed to fetch dynamically imported module`. В IDE — конфигурация **widgetbook (Chrome, local CanvasKit)** в `.vscode/launch.json`.
+
+`--dart-define=ECHAT_ASSET_PACKAGE=flutter_echat` нужен для SVG-иконок и логотипа: path-зависимость отдаёт ассеты как `packages/flutter_echat/assets/...`. Без define (как в корневом приложении) лоадер ищет `assets/...` и в Widgetbook иконки не найдутся.
 
 Другие устройства: `-d windows`, `-d <id эмулятора>` (`flutter devices`).
 

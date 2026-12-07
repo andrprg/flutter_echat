@@ -8,7 +8,7 @@
 // Этот файл — справочная копия токенов из Figma.
 // Зависимость: flutter (material.dart)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Палитра E-Chat из Figma Design Tokens.
 abstract final class EChatColors {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_echat/src/utils/constants/colors.dart';
 import 'package:flutter_echat/src/utils/constants/sizes.dart';
 
@@ -24,8 +24,8 @@ class TErrorBannerWidget extends StatelessWidget {
     super.key,
     required this.message,
     required this.onClose,
-    this.leftMargin = 0,
-    this.rightMargin = 0,
+    this.horizontalMargin = 0,
+
   });
 
   /// Текст ошибки ([Failure.displayMessage]).
@@ -34,15 +34,14 @@ class TErrorBannerWidget extends StatelessWidget {
   /// Скрыть баннер: хост → `errorBannerProvider.notifier.dismiss()`.
   final VoidCallback onClose;
 
-  final double leftMargin;
-  final double rightMargin;
+  final double horizontalMargin;
 
   @override
   Widget build(BuildContext context) {
     return _ErrorBannerShell(
       onClose: onClose,
-      leftMargin: leftMargin,
-      rightMargin: rightMargin,
+      leftMargin: horizontalMargin,
+      rightMargin: horizontalMargin,
       child: _ErrorBannerCard(
         message: message,
         onClose: onClose,
@@ -187,6 +186,15 @@ class _ErrorBannerBody extends StatelessWidget {
           height: 1.35,
           color: colors.text,
         );
+    // Widgetbook поднимает MaterialApp из package:flutter. Его
+    // MaterialLocalizations — другой тип, и MaterialLocalizations.of бросает
+    // исключение. of<T> без assert возвращает null.
+    final closeTooltip =
+        Localizations.of<MaterialLocalizations>(
+          context,
+          MaterialLocalizations,
+        )?.closeButtonTooltip ??
+        'Закрыть';
 
     return Padding(
       padding: const EdgeInsets.only(left: 4),
@@ -216,8 +224,7 @@ class _ErrorBannerBody extends StatelessWidget {
               IconButton(
                 onPressed: onClose,
                 icon: Icon(Icons.close, color: colors.onVariant, size: 20),
-                tooltip:
-                    MaterialLocalizations.of(context).closeButtonTooltip,
+                tooltip: closeTooltip,
                 visualDensity: VisualDensity.compact,
               ),
             ],

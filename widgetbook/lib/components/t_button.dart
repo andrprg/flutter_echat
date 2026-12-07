@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_echat/src/shared/widgets/t_button_widget.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
@@ -6,7 +6,6 @@ import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 @widgetbook.UseCase(name: 'Interactive', type: TButtonWidget)
 Widget buildTButtonInteractive(BuildContext context) {
   final enabled = context.knobs.boolean(label: 'enabled', initialValue: true);
-  final showIcon = context.knobs.boolean(label: 'showIcon', initialValue: true);
 
   return Center(
     child: Padding(
@@ -19,12 +18,6 @@ Widget buildTButtonInteractive(BuildContext context) {
           labelBuilder: (value) => value.name,
         ),
         isLoading: context.knobs.boolean(label: 'isLoading'),
-        icon: showIcon
-            ? context.knobs.string(
-                label: 'icon',
-                initialValue: 'outline_arrows_action_login_3',
-              )
-            : null,
         onTap: enabled ? () {} : null,
       ),
     ),
@@ -38,7 +31,6 @@ Widget buildTButtonPrimary(BuildContext context) {
       padding: EdgeInsets.all(16),
       child: TButtonWidget(
         label: 'Войти',
-        icon: 'outline_arrows_action_login_3',
         onTap: _noop,
       ),
     ),

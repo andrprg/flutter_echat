@@ -40,11 +40,11 @@ alwaysApply: false
 - Выбор child: `ResponsiveBuilder` **или** `switch` по `ref.watch(appBreakpointProvider)`
 
 ```dart
-// ✅ Smart — ResponsiveBuilder (helper из app_breakpoint_provider.dart)
+// ✅ Smart — ResponsiveBuilder (lazy WidgetBuilder, helper из app_breakpoint_provider.dart)
 return ResponsiveBuilder(
-  phone: FeatureView(isDense: false, ...),
-  tablet: FeatureView(isDense: true, ...),
-  desktop: FeatureView(isDense: true, ...),
+  phone: (_) => FeatureView(isDense: false, ...),
+  tablet: (_) => FeatureView(isDense: true, ...),
+  desktop: (_) => FeatureView(isDense: true, ...),
 );
 
 // ✅ Smart — явный switch (если нужна доп. логика вокруг breakpoint)

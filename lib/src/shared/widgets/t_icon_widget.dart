@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_echat/src/utils/constants/asset_package.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vector_graphics/vector_graphics.dart';
 
 /// Виджет для отображения иконки.
@@ -38,10 +39,10 @@ class TIconWidget extends StatelessWidget {
 
   static BytesLoader _createLoader(String icon) {
     final name = icon.endsWith('.svg') ? icon : '$icon.svg';
-    // packageName — чтобы иконки резолвились и из приложения, и из Widgetbook.
+    // packageName — только для Widgetbook (--dart-define=ECHAT_ASSET_PACKAGE).
     return AssetBytesLoader(
       'assets/icons/$name',
-      packageName: 'flutter_echat',
+      packageName: kEchatAssetPackage.isEmpty ? null : kEchatAssetPackage,
     );
   }
 
