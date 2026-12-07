@@ -12,12 +12,11 @@
 
 **Легенда:** `[ ]` — не начато · `[~]` — в работе · `[x]` — готово
 
+**Статус на 2026-12-07:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фазы 1–2 — только документация/пустые заготовки файлов. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
+
 ---
 
-
-
 ## Обзор фаз
-
 
 | Фаза | Название                         | Результат                                                          |
 | ---- | -------------------------------- | ------------------------------------------------------------------ |
@@ -32,10 +31,7 @@
 | 8    | Релиз                            | Тесты, polish, store / desktop distribuция                         |
 | 9    | Backlog                          | COMING SOON из Figma                                               |
 
-
 ---
-
-
 
 ## Фаза 0 — Фундамент
 
@@ -51,8 +47,6 @@
 - [x] Проверить: `dart run build_runner build --delete-conflicting-outputs`
 - [x] Включить desktop targets: `flutter create --platforms=windows,macos,linux` (по необходимости) + web
 
-
-
 ### 0.2. Структура `lib/`
 
 - [x] Создать `lib/src/app.dart` и каркас `lib/src/utils/`
@@ -61,43 +55,38 @@
 - [x] Создать `lib/src/utils/providers/` — `appBreakpointProvider` + `ResponsiveBuilder`
 - [x] Создать `lib/src/utils/router/` — конфиг `go_router` + shell
 - [x] Создать `lib/src/utils/exceptions/failures.dart` (Freezed sealed `Failure`)
-- [x] Создать `lib/src/shared/widgets/` (dumb-заглушки) и `lib/src/shared/layouts/` (`TwoPane`, `MaxWidthBox`)
+- [x] Создать `lib/src/shared/widgets/` (dumb) и `lib/src/shared/layouts/` (`TwoPane`, `MaxWidthBox`; `ThreePane` — пустой файл)
 - [x] Создать папки features: `onboarding`, `auth`, `chats`, `groups`, `profile`, `more`
-- [x] В каждом feature presentation: соглашение `*_screen.dart` (smart) + `*_view.dart` (dumb)
-
-
+- [x] В каждом feature presentation: соглашение `*_screen.dart` (smart) + `*_view.dart` (dumb) — файлы-заглушки есть
 
 ### 0.3. UI / Design system (dumb)
 
 - [x] Перенести цвета E-Chat из Figma (Blue `#1565C0`, Light Blue `#40C4FF`, …)
 - [x] Подключить шрифт **Roboto** (локальные ассеты `assets/fonts/`)
-- [x] Базовые **dumb**-компоненты: `TChatButton`, `TTextField`, `TAppBar`, `TAvatar`
+
+- [~] Базовые **dumb**-компоненты: есть `TButtonWidget`, `TAvatarWidget`, nav chrome (`TBottomNavBar` / rail / sidebar), `TLogo`; отдельных `TTextField` / `TAppBar` как виджетов ещё нет (тема полей/AppBar — да)
+
 - [x] Тема Light / Dark (`TAppTheme` + `widget_themes` по макету)
 - [x] Density / spacing tokens с учётом desktop (`TSizes` pane widths, `maxContentWidth`) — [layouts-tablet-desktop.md](./layouts-tablet-desktop.md), [mockups](./mockups/echat-tablet-desktop.html), [coverage](./mockups/coverage-vs-figma.md)
 
-
-
 ### 0.4. Навигация и adaptive shell
 
-- [x] Выбран router: **`go_router`** (не `auto_route`) — правило `.cursor/rules/go-router.mdc`
-- [ ] `MaterialApp.router` + конфиг `GoRouter` в `lib/src/utils/router/app_router.dart`
-- [ ] **Phone:** `StatefulShellRoute` + нижняя навигация — Chats | Groups | Profile | More
-- [ ] **Tablet / Desktop:** Shell с `NavigationRail` / sidebar (те же 4 раздела)
-- [ ] Общие маршруты; shell выбирает chrome по `appBreakpointProvider`
-- [ ] `redirect`: auth flow (неавторизован → `/login`)
-- [ ] Заготовка master–detail слота для `/chats` и `/groups` (wide): route builders → будущий `ChatsShellScreen` / `GroupsShellScreen` ([architecture_echat.md §4.3](./architecture_echat.md#43-masterdetail-chats--groups))
-
-
+- [x] Выбран router: `**go_router**` (не `auto_route`) — правило `.cursor/rules/go-router.mdc`
+- [x] `MaterialApp.router` + конфиг `GoRouter` в `lib/src/utils/router/app_router.dart`
+- [x] **Phone:** `StatefulShellRoute` + нижняя навигация — Chats | Groups | Profile | More (`TBottomNavBar`)
+- [x] **Tablet / Desktop:** Shell с `NavigationRail` / sidebar (те же 4 раздела) — `TNavigationRail` / `TNavigationSidebar`
+- [x] Общие маршруты; shell выбирает chrome по `appBreakpointProvider` (`nav_shell.dart` + `ResponsiveBuilder`)
+- [~] Заготовка master–detail слота для `/chats` и `/groups`: маршруты + `ChatsShellScreen` / `GroupsShellScreen` есть; пока phone-stack (list **или** thread), `TwoPane` в shell ещё не подключён ([architecture_echat.md §4.3](./architecture_echat.md#43-masterdetail-chats--groups))
+  - Auth `redirect` — не в фазе 0: см. **2.7** (нужен Firebase / `currentUserProvider`)
 
 ### 0.5. Конвенции smart / dumb
 
 - [x] Документировать в коде/README feature: smart не содержит тяжёлую вёрстку; dumb не импортирует Riverpod
 - [x] Пример-эталон: один screen + view (например, заглушка ChatList)
-- [x] Для wide master–detail: эталон — smart-shell + два dumb из разных подпапок (см. [architecture_echat.md §4.3](./architecture_echat.md#43-masterdetail-chats--groups))
+
+- [~] Для wide master–detail: `TwoPane` + smart-shell заготовки есть; эталонной сборки list+thread в одной wide-раскладке ещё нет (см. [architecture_echat.md §4.3](./architecture_echat.md#43-masterdetail-chats--groups))
 
 ---
-
-
 
 ## Фаза 1 — Firebase & Core
 
@@ -105,17 +94,15 @@
 
 > Инструкции: [firebase-flutter-connect.md](./firebase-flutter-connect.md), [firebase-setup.md](./firebase-setup.md), [firebase-events.md](./firebase-events.md)
 
-
-
 ### 1.1. Подключение Flutter
 
 - [ ] `flutterfire configure` (Android + iOS; при необходимости Windows / macOS / web)
-- [ ] `Firebase.initializeApp` + `ProviderScope` в `main.dart`
+
+- [~] `ProviderScope` в `main.dart` есть; `Firebase.initializeApp` и Firebase-пакеты в `pubspec` — нет
+
 - [ ] Android: Google Services plugin, `minSdk 23`
 - [ ] iOS: `pod install`, проверка `GoogleService-Info.plist`
 - [ ] Desktop/web: проверить поддерживаемые Firebase-плагины; fallback-план для Auth/Storage где SDK ограничен
-
-
 
 ### 1.2. Firebase Console
 
@@ -125,8 +112,6 @@
 - [ ] Создать **Realtime Database**
 - [ ] Создать **Storage**
 
-
-
 ### 1.3. Rules & indexes
 
 - [ ] `firebase/firestore.rules` — по [firebase-setup.md](./firebase-setup.md)
@@ -134,8 +119,6 @@
 - [ ] `firebase/database.rules.json` (`/status`, `/typing`)
 - [ ] `firebase/storage.rules`
 - [ ] `firebase deploy --only firestore:rules,firestore:indexes,database,storage`
-
-
 
 ### 1.4. Core providers
 
@@ -145,8 +128,6 @@
 - [ ] `@Riverpod(keepAlive)` — `firebaseStorageProvider`
 - [ ] `FirestorePaths` — константы коллекций ([firebase-database.md §4](./firebase-database.md))
 
-
-
 ### 1.5. Cloud Functions (минимум)
 
 - [ ] Init `functions/` (TypeScript)
@@ -155,8 +136,6 @@
 - [ ] Deploy functions (Blaze plan)
 
 ---
-
-
 
 ## Фаза 2 — Auth & Onboarding
 
@@ -170,8 +149,6 @@
 - [ ] На desktop: ограничить ширину карусели; сохранить те же dumb-страницы
 - [ ] После завершения → Login
 
-
-
 ### 2.2. Feature `auth` — domain & data
 
 - [ ] Entity: `AuthUser`
@@ -181,23 +158,20 @@
 - [ ] DTO: `UserDto` + маппинг в entity
 - [ ] `@Riverpod(keepAlive) authRepositoryProvider`
 
-
-
 ### 2.3. Feature `auth` — Login / Register
 
 - [ ] **Login _ Empty / Typing / Filled** — dumb `LoginView`; smart `LoginScreen`
 - [x] **Register** — страница регистрации задокументирована в [architecture_echat.md §3.5](./architecture_echat.md#35-пример-страница-регистрации-auth--register): фича `features/auth/presentation/register/` — `RegisterScreen` (smart) + `RegisterView` (dumb) + `RegisterController` (`@riverpod`) + `RegisterState` (Freezed)
 - [x] **Register → Firebase** — поток Email/Password + профиль: [firebase-registration.md](./firebase-registration.md)
-- [ ] **Register UI** — реализация полей Name / Email / Password, чекбокс Terms, кнопка Register; `submit()` → `authRepository.signUp(...)` → `/home`
+
+- [~] **Register UI** — файлы `register_`* / маршрут `/register` есть; реализация полей и `submit()` → `authRepository.signUp(...)` — нет (экраны-заглушки)
+
 - [ ] Checkbox **Remember me** → `SharedPreferences`
-- [ ] `LoginController` (@riverpod Notifier) + `LoginState` (Freezed) — один на все ширины
-- [ ] Wide: форма в колонке с max-width, не full-bleed phone layout
 
-
+- [~] `LoginController` / `LoginState` / `LoginView` — файлы и маршрут `/login` есть; логика и UI — нет
+- [~] Wide: `MaxWidthBox` готов; на login/register ещё не подключён (не full-bleed phone layout)
 
 ### 2.4. Feature `auth` — Login
-
-
 
 ### 2.5. Feature `auth` — User Information
 
@@ -205,8 +179,6 @@
 - [ ] Загрузка аватара → Storage `avatars/{uid}/`
 - [ ] Создание `users/{uid}` (displayName, email, eChatPublicId, …)
 - [ ] Redirect → Security setup или Home
-
-
 
 ### 2.6. Feature `security` (локально)
 
@@ -216,16 +188,13 @@
 - [ ] **Setting _ Notification** — запрос разрешения FCM / OS notifications
 - [ ] Создание `userSettings/{uid}` (defaults)
 
-
-
 ### 2.7. Auth guard
 
 - [ ] Stream `authStateChanges` → `@riverpod` `currentUserProvider`
-- [ ] Router redirect: нет user → `/login`; есть user без profile → `/signup/profile`
+- [ ] `redirect` в `GoRouter` (`app_router.dart`): auth flow — неавторизован → `/login`
+- [ ] Router redirect (дополнительно): есть user без profile → `/signup/profile`; полный user на `/login` / `/register` → `/chats`
 
 ---
-
-
 
 ## Фаза 3 — Chats MVP (1:1)
 
@@ -240,8 +209,6 @@
 - [ ] `TypingRemoteDataSource` (RTDB `/typing/{chatId}/{uid}`)
 - [ ] `PresenceRemoteDataSource` (RTDB `/status/{uid}`)
 
-
-
 ### 3.2. Список чатов
 
 - [ ] Подпапка `presentation/chat_list/`: `ChatListView` (dumb) + `ChatListController` + `ChatListState` (Freezed)
@@ -253,8 +220,6 @@
 - [ ] **Chats _ Click Add** → меню Add Friend / Create Group
 - [ ] `onChatTap` → `context.go('/chats/$id')` (навигация только из smart / shell)
 
-
-
 ### 3.3. Add Friend
 
 - [ ] **Add Function _ Add Friend** — поиск по eChatPublicId / имени (dumb dialog/page)
@@ -262,8 +227,6 @@
 - [ ] `ContactRepository` + запись `contacts/{ownerId_peerId}`
 - [ ] Создание direct chat при первом сообщении
 - [ ] Wide: modal/dialog вместо full-screen где уместно
-
-
 
 ### 3.4. Экран переписки
 
@@ -276,32 +239,31 @@
 - [ ] Pagination: `limit(40)` + load more
 - [ ] Не знать про список чатов и breakpoint внутри dumb-view
 
-
-
 ### 3.5. Adaptive shell (chats) — master–detail
 
-- [ ] `presentation/shell/chats_shell_screen.dart` (SMART): `ref.watch` обоих controllers + `appBreakpointProvider` + `pathParameters['id']`
+- [~] `presentation/shell/chats_shell_screen.dart` (SMART): маршруты и `selectedChatId` есть; controllers / `appBreakpointProvider` / `TwoPane` ещё не подключены
+
 - [ ] Собирает те же dumb: `ChatListView` + `ChatThreadView` (не копии UI под desktop)
-- [ ] **Phone:** `/chats` → только list; `/chats/:id` → только thread (push / один child)
+
+- [~] **Phone:** `/chats` → только list; `/chats/:id` → только thread (маршруты и switch в shell; экраны-заглушки)
+
 - [ ] **Tablet:** `TwoPane(master: list, detail: thread | EmptyChatPlaceholder)`
 - [ ] **Desktop:** list | thread | optional info pane (заглушка до фазы 5) через `ThreePane` при необходимости
-- [ ] Общие маршруты `/chats` и `/chats/:id`; на wide список **не** уезжает при выборе чата
+- [x] Общие маршруты `/chats` и `/chats/:id` в `app_router.dart`
+- [ ] На wide список **не** уезжает при выборе чата
 - [ ] Deep link `/chats/:id` корректно открывает detail на всех ширинах
 - [ ] Resize окна: сохранение выбранного `chatId`, без потери scroll state где возможно
 - [ ] Не сливать list+thread в один Notifier/state «для desktop»
-
-
 
 ### 3.6. Shared UI (dumb)
 
 - [ ] `TChatBubble`, `TMessageStatusIcon`, `TChatListTile` (префикс `T`, файлы `t_*.dart`)
 - [ ] Empty state (нет чатов / не выбран чат на wide)
 - [ ] Shimmer / loading skeletons
-- [ ] `shared/layouts/`: `TwoPane`, `ThreePane` (если ещё нет с фазы 0)
+- [x] `TwoPane` (`shared/layouts/two_pane.dart`) + `MaxWidthBox`
+- [ ] `ThreePane` (файл есть, пустой)
 
 ---
-
-
 
 ## Фаза 4 — Groups
 
@@ -315,15 +277,12 @@
 - [ ] System message: «X created the group»
 - [ ] Wide: dialog / side sheet вместо full-screen flow
 
-
-
 ### 4.2. Список групп
 
 - [ ] **Groups** — отдельная вкладка (фильтр `type == group`)
 - [ ] `GroupListController` (можно reuse ChatList с фильтром) + dumb `GroupListView`
-- [ ] `GroupsShellScreen` — master–detail на tablet/desktop (`TwoPane`: group list | thread); phone — stack `/groups` → `/groups/:id`
 
-
+- [~] `GroupsShellScreen` — маршруты `/groups`, `/groups/:id`, `/groups/create`, `/groups/:id/info` и phone-stack switch есть; master–detail (`TwoPane`) и UI — нет
 
 ### 4.3. Group conversation
 
@@ -332,8 +291,6 @@
 - [ ] **Add members to group** — обновление `participantIds` + members
 - [ ] Роли: owner / admin / member (базово)
 
-
-
 ### 4.4. Group settings (User/Group Information)
 
 - [ ] Mute Notification toggle → `members.isMuted`
@@ -341,8 +298,6 @@
 - [ ] Report / Block
 
 ---
-
-
 
 ## Фаза 5 — Profile & More
 
@@ -355,8 +310,6 @@
 - [ ] `UserRepository` + `UserController`
 - [ ] **Logout** — `FirebaseAuth.signOut` + clear local state
 
-
-
 ### 5.2. More — настройки
 
 - [ ] **More** — Language (en/ru), Dark Mode toggle, Sound
@@ -366,8 +319,6 @@
 - [ ] **Security** — переход к PIN / biometrics settings
 - [ ] **Help Center**, Terms, Privacy, About — static WebView или assets
 
-
-
 ### 5.3. User / Chat Information (1:1)
 
 - [ ] **Chats _ User Information** — Media, Links & Documents, Mute, Protected Chat, Custom Color/BG
@@ -376,8 +327,6 @@
 - [ ] Video Call / Call buttons (→ фаза 6)
 
 ---
-
-
 
 ## Фаза 6 — Расширения
 
@@ -391,15 +340,11 @@
 - [ ] **Conversation _ Record** — голосовые (mobile-first; desktop — upload audio file)
 - [ ] Превью медиа в ленте
 
-
-
 ### 6.2. Realtime
 
 - [ ] Online / last seen в шапке чата (`/status`)
 - [ ] Typing indicator (уже в 3.4 — polish)
 - [ ] Read receipts (`readBy` map) + галочки UI
-
-
 
 ### 6.3. Звонки
 
@@ -410,8 +355,6 @@
 - [ ] FCM data message для входящего звонка (mobile); desktop — in-app / local notification
 - [ ] **Groups _ Call / Video Calling**
 
-
-
 ### 6.4. Push-уведомления
 
 - [ ] FCM token → `users/{uid}/devices/{deviceId}`
@@ -419,15 +362,11 @@
 - [ ] Cloud Function: push при новом message (respect mute)
 - [ ] Tap notification → open chat (учитывать master–detail на wide)
 
-
-
 ### 6.5. Chat customization
 
 - [ ] **Custom Color Chat** → `members.customColor`
 - [ ] **Custom Background Chat** → upload + `members.customBackgroundUrl`
 - [ ] **Protected Chat** — флаг `chats.isProtected` (UI; E2E — отдельный спринт)
-
-
 
 ### 6.6. Moderation
 
@@ -436,8 +375,6 @@
 - [ ] Rules: blocked user cannot send messages
 
 ---
-
-
 
 ## Фаза 7 — Adaptive polish & multi-platform
 
@@ -451,15 +388,11 @@
 - [ ] Scrollbars и mouse wheel в списках и ленте
 - [ ] Минимальные размеры окна (desktop)
 
-
-
 ### 7.2. Visual QA по breakpoints
 
 - [ ] Пройти ключевые экраны: Auth, Chats shell, Thread, Groups, Profile, More
 - [ ] Golden / screenshot: phone, tablet, desktop для shell + chats
 - [ ] Empty / loading / error states во всех панелях master–detail
-
-
 
 ### 7.3. Платформенная готовность
 
@@ -468,8 +401,6 @@
 - [ ] File picker / share / notifications — абстракции в `shared/services`, не в dumb UI
 
 ---
-
-
 
 ## Фаза 8 — Релиз
 
@@ -483,16 +414,12 @@
 - [ ] `flutter analyze` — 0 issues
 - [ ] Обработка offline / retry (NetworkFailure)
 
-
-
 ### 8.2. UX polish
 
 - [ ] Dark Mode — все экраны (89+89 из Figma) на всех ширинах
 - [ ] Accessibility: semantics, contrast, keyboard traversal (desktop)
 - [ ] Локализация `en` + `ru` (intl)
 - [ ] Анимации переходов; на wide — без лишних full-screen transitions
-
-
 
 ### 8.3. Production Firebase
 
