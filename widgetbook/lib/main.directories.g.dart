@@ -19,6 +19,12 @@ import 'package:flutter_echat_widgetbook/components/t_button.dart'
     as _flutter_echat_widgetbook_components_t_button;
 import 'package:flutter_echat_widgetbook/components/t_error_banner.dart'
     as _flutter_echat_widgetbook_components_t_error_banner;
+import 'package:flutter_echat_widgetbook/components/t_logo.dart'
+    as _flutter_echat_widgetbook_components_t_logo;
+import 'package:flutter_echat_widgetbook/components/t_navigation_rail.dart'
+    as _flutter_echat_widgetbook_components_t_navigation_rail;
+import 'package:flutter_echat_widgetbook/components/t_navigation_sidebar.dart'
+    as _flutter_echat_widgetbook_components_t_navigation_sidebar;
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
 
 final directories = <_widgetbook.WidgetbookNode>[
@@ -135,6 +141,91 @@ final directories = <_widgetbook.WidgetbookNode>[
                 name: 'Unexpected',
                 builder: _flutter_echat_widgetbook_components_t_error_banner
                     .buildTErrorBannerUnexpected,
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookComponent(
+            name: 'TLogo',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Full',
+                builder:
+                    _flutter_echat_widgetbook_components_t_logo.buildTLogoFull,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Mark',
+                builder:
+                    _flutter_echat_widgetbook_components_t_logo.buildTLogoMark,
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookComponent(
+            name: 'TNavigationRail',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Interactive',
+                builder: _flutter_echat_widgetbook_components_t_navigation_rail
+                    .buildTNavigationRailInteractive,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Без аватара',
+                builder: _flutter_echat_widgetbook_components_t_navigation_rail
+                    .buildTNavigationRailNoAvatar,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Группы',
+                builder: _flutter_echat_widgetbook_components_t_navigation_rail
+                    .buildTNavigationRailGroups,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Ещё',
+                builder: _flutter_echat_widgetbook_components_t_navigation_rail
+                    .buildTNavigationRailMore,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Профиль',
+                builder: _flutter_echat_widgetbook_components_t_navigation_rail
+                    .buildTNavigationRailProfile,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Чаты',
+                builder: _flutter_echat_widgetbook_components_t_navigation_rail
+                    .buildTNavigationRailChats,
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookComponent(
+            name: 'TNavigationSidebar',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Interactive',
+                builder:
+                    _flutter_echat_widgetbook_components_t_navigation_sidebar
+                        .buildTNavigationSidebarInteractive,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Группы',
+                builder:
+                    _flutter_echat_widgetbook_components_t_navigation_sidebar
+                        .buildTNavigationSidebarGroups,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Ещё',
+                builder:
+                    _flutter_echat_widgetbook_components_t_navigation_sidebar
+                        .buildTNavigationSidebarMore,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Профиль',
+                builder:
+                    _flutter_echat_widgetbook_components_t_navigation_sidebar
+                        .buildTNavigationSidebarProfile,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Чаты',
+                builder:
+                    _flutter_echat_widgetbook_components_t_navigation_sidebar
+                        .buildTNavigationSidebarChats,
               ),
             ],
           ),
