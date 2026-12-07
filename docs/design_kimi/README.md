@@ -210,4 +210,4 @@
 | `tokens.css` | Токены Light/Dark (зеркало `echat_colors.dart`) + стили компонентов (+ `.auth-phone`, `.toast`) |
 | `screens.js` | Рендер-функции экранов (в т.ч. Login/Register phone + Login · ошибка) + 5 галерей компонентов (§4) + реестр |
 
-Логотипы в макетах — файлы из [assets/logos/](../../assets/logos): `logo_echat_light/dark.png` (знак + wordmark, 465×158) в сайдбаре и на экране авторизации, `logo_light/dark.png` (знак, 174×158) в rail и empty-state. Версия под тему переключается классами `logo-l` / `logo-d` (см. `tokens.css`).
+Логотипы в макетах — файлы из [assets/logos/](../../assets/logos): `logo_echat_light/dark.svg` (знак + wordmark, 465×158) в сайдбаре и на экране авторизации, `logo_light/dark.svg` (знак, 174×158) в rail и empty-state. Версия под тему переключается классами `logo-l` / `logo-d` (см. `tokens.css`).

@@ -42,6 +42,7 @@ dependencies:
   go_router: ^18.0.1
   vector_graphics: ^1.2.3
   connectivity_plus: ^7.3.2
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:
@@ -83,6 +84,9 @@ flutter:
       transformers:
         - package: vector_graphics_compiler
     - path: assets/social/
+      transformers:
+        - package: vector_graphics_compiler
+    - path: assets/logos/
       transformers:
         - package: vector_graphics_compiler
 

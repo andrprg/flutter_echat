@@ -68,23 +68,23 @@ function navIc(name, selected, size = 24) {
 }
 
 /* ---------------------------------------------------------------- Логотип */
-/* Файлы бренда из assets/logos: знак (174×158) и знак + wordmark (465×158).
+/* Файлы бренда из assets/logos (SVG): знак (174×158) и знак + wordmark (465×158).
    Версия под тему переключается классами logo-l / logo-d (см. tokens.css). */
 const LOGO_DIR = '../../assets/logos';
 
 /** Знак логотипа без подписи — rail, empty-state */
 function logoMark(size) {
   const h = Math.round(size * 158 / 174);
-  return `<img class="logo-img logo-l" src="${LOGO_DIR}/logo_light.png" width="${size}" height="${h}" alt="E-Chat" />`
-    + `<img class="logo-img logo-d" src="${LOGO_DIR}/logo_dark.png" width="${size}" height="${h}" alt="E-Chat" />`;
+  return `<img class="logo-img logo-l" src="${LOGO_DIR}/logo_light.svg" width="${size}" height="${h}" alt="E-Chat" />`
+    + `<img class="logo-img logo-d" src="${LOGO_DIR}/logo_dark.svg" width="${size}" height="${h}" alt="E-Chat" />`;
 }
 
 /** Логотип с подписью E-CHAT; forceDark — на цветных панелях (фон всегда тёмный) */
 function logoFull(height, forceDark = false) {
   const w = Math.round(height * 465 / 158);
-  if (forceDark) return `<img class="logo-img" src="${LOGO_DIR}/logo_echat_dark.png" width="${w}" height="${height}" alt="E-Chat" />`;
-  return `<img class="logo-img logo-l" src="${LOGO_DIR}/logo_echat_light.png" width="${w}" height="${height}" alt="E-Chat" />`
-    + `<img class="logo-img logo-d" src="${LOGO_DIR}/logo_echat_dark.png" width="${w}" height="${height}" alt="E-Chat" />`;
+  if (forceDark) return `<img class="logo-img" src="${LOGO_DIR}/logo_echat_dark.svg" width="${w}" height="${height}" alt="E-Chat" />`;
+  return `<img class="logo-img logo-l" src="${LOGO_DIR}/logo_echat_light.svg" width="${w}" height="${height}" alt="E-Chat" />`
+    + `<img class="logo-img logo-d" src="${LOGO_DIR}/logo_echat_dark.svg" width="${w}" height="${height}" alt="E-Chat" />`;
 }
 
 /* ---------------------------------------------------------------- Аватары */
