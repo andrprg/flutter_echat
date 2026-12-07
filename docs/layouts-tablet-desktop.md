@@ -69,12 +69,13 @@ Light и Dark — те же `ColorScheme` / семантические алиа�
 
 | | Phone (`<600`) | Tablet (`600–1023`) | Desktop (`≥1024`) |
 | --- | --- | --- | --- |
-| Оболочка | `TBottomNavBar` снизу | `TNavigationRail` слева, **сжатый** | `TNavigationRail` / sidebar, **расширенный** |
+| Оболочка | `TBottomNavBar` снизу | `TNavigationRail` слева, **сжатый** | `TNavigationSidebar` слева, **расширенный** |
 | Вкладки | Chats · Groups · Profile · More | те же 4 | те же 4 |
-| Ширина chrome | full width bar | **72** dp (icon-only) | **240** dp (icon + label), collapsed → 72 |
-| Logo | в списках / splash | над rail (компакт) | в шапке sidebar |
+| Ширина chrome | full width bar | **72** dp (icon-only) | **240** dp (icon + label) |
+| Logo | в списках / splash | знак над rail (`TLogo.mark`) | полный в шапке (`TLogo.full`) |
+| Тема | `TBottomNavigatorBarTheme` | `TNavigationChromeTheme` | `TNavigationChromeTheme` |
 
-Правило: один `StatefulShellRoute`; chrome выбирает smart `nav_shell` по `appBreakpointProvider`. Dumb: `TBottomNavBar` / `TNavigationRail`.
+Правило: один `StatefulShellRoute`; chrome выбирает smart `nav_shell` по `appBreakpointProvider`. Dumb: `TBottomNavBar` / `TNavigationRail` / `TNavigationSidebar`.
 
 ### 3.1. Как `ChatsShellScreen` выбирает layout
 

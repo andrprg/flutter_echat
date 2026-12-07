@@ -41,13 +41,15 @@
 | 14 | **Toggle** | 7 | `TToggle` — переключатель (mute, hide chat…) |
 | 15 | **Card Input** | 6 | `TSearchInput` / `TLabeledInput` — поле с иконкой и лейблом |
 | 16 | **Home Indicator** | 6 | `THomeIndicator` — индикатор iOS внизу экрана |
-| 17 | **Logo E-Chat** | 6 | `TLogo` — логотип приложения |
+| 17 | **Logo E-Chat** | 6 | `TLogo` — SVG логотип (`mark` / `full`, light/dark) |
 | 18 | **Record** | 6 | `TVoiceRecordOverlay` — оверлей записи голосового сообщения |
 | 19 | **Image Introduce** | 5 | `TOnboardingIllustration` — иллюстрации onboarding |
 | 20 | **Overlay** | 5 | `TModalOverlay` — затемнение под модалками / bottom sheet |
 | 21 | **Card Friend** | 4 | `TContactTile` — карточка контакта в списке друзей |
 | 22 | **Drop Button** | 4 | `TDropdownButton` — кнопка с выпадающим меню |
 | 23 | **Navbar** | 4 | `TBottomNavBar` — кастомный bottom bar (Чаты / Группы / Профиль / Ещё); токены — `TBottomNavigatorBarTheme` |
+| 23a | **Nav Rail** | — | `TNavigationRail` — сжатый chrome tablet (72); токены — `TNavigationChromeTheme` |
+| 23b | **Nav Sidebar** | — | `TNavigationSidebar` — расширенный chrome desktop (240); та же `TNavigationChromeTheme` |
 | 24 | **Card Message** | 3 | `TConversationTile` — превью чата в списке |
 | 25 | **Input Your Name** | 3 | `TNameInput` — поле имени при регистрации |
 | 26 | **PIN Security** | 3 | `TPinDots` — индикатор введённых цифр PIN |

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_echat/src/shared/widgets/t_icon_widget.dart';
 import 'package:flutter_echat/src/utils/constants/sizes.dart';
 import 'package:flutter_echat/src/utils/theme/widget_themes/bottom_navigator_bar_theme.dart';
@@ -17,6 +17,17 @@ import 'package:flutter_echat/src/utils/theme/widget_themes/bottom_navigator_bar
 /// Порядок пунктов и индексов должен совпадать с ветками
 /// `StatefulShellRoute` (0…3). Иконки — пары outline / selected SVG через
 /// [TIconWidget].
+///
+/// Пример (smart `nav_shell`, phone):
+/// ```dart
+/// Scaffold(
+///   body: navigationShell,
+///   bottomNavigationBar: TBottomNavBar(
+///     currentIndex: navigationShell.currentIndex,
+///     onDestinationSelected: (i) => navigationShell.goBranch(i),
+///   ),
+/// )
+/// ```
 class TBottomNavBar extends StatelessWidget {
   const TBottomNavBar({
     super.key,
