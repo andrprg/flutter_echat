@@ -12,7 +12,7 @@
 
 **Легенда:** `[ ]` — не начато · `[~]` — в работе · `[x]` — готово
 
-**Статус на 2026-12-07:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фаза 1.1 — Firebase подключён к Flutter (Android / web / Windows); Console-сервисы, rules и core providers ещё нет. Фаза 2 — документация + заглушки экранов. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
+**Статус на 2026-12-08:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фаза 1.1–1.3 — Firebase подключён (Android / web / Windows); rules/indexes Firestore + RTDB задеплоены; Storage (Console / rules) отложен; core providers ещё нет. Фаза 2 — документация + заглушки экранов. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
 
 ---
 
@@ -76,6 +76,7 @@
 - [x] **Phone:** `StatefulShellRoute` + нижняя навигация — Chats | Groups | Profile | More (`TBottomNavBar`)
 - [x] **Tablet / Desktop:** Shell с `NavigationRail` / sidebar (те же 4 раздела) — `TNavigationRail` / `TNavigationSidebar`
 - [x] Общие маршруты; shell выбирает chrome по `appBreakpointProvider` (`nav_shell.dart` + `ResponsiveBuilder`)
+
 - [~] Заготовка master–detail слота для `/chats` и `/groups`: маршруты + `ChatsShellScreen` / `GroupsShellScreen` есть; пока phone-stack (list **или** thread), `TwoPane` в shell ещё не подключён ([architecture_echat.md §4.3](./architecture_echat.md#43-masterdetail-chats--groups))
   - Auth `redirect` — не в фазе 0: см. **2.7** (нужен Firebase / `currentUserProvider`)
 
@@ -104,18 +105,18 @@
 ### 1.2. Firebase Console
 
 - [x] Создать проект Firebase (`flutter-echat-e1a52`)
-- [ ] Включить **Authentication → Email/Password**
-- [ ] Создать **Firestore** (production mode)
-- [ ] Создать **Realtime Database**
+- [x] Включить **Authentication → Email/Password**
+- [x] Создать **Firestore** (production mode)
+- [x] Создать **Realtime Database**
 - [ ] Создать **Storage**
 
 ### 1.3. Rules & indexes
 
-- [ ] `firebase/firestore.rules` — по [firebase-setup.md](./firebase-setup.md)
-- [ ] `firebase/firestore.indexes.json`
-- [ ] `firebase/database.rules.json` (`/status`, `/typing`)
-- [ ] `firebase/storage.rules`
-- [ ] `firebase deploy --only firestore:rules,firestore:indexes,database,storage`
+- [x] `firebase/firestore.rules` — по [firebase-setup.md](./firebase-setup.md)
+- [x] `firebase/firestore.indexes.json`
+- [x] `firebase/database.rules.json` (`/status`, `/typing`)
+- [ ] `firebase/storage.rules` — отложено (Storage в Console ещё не создан)
+- [x] `firebase deploy --only firestore:rules,firestore:indexes,database`
 
 ### 1.4. Core providers
 

@@ -321,7 +321,8 @@ await FirebaseFirestore.instance.collection('users').doc(uid).set({
 
 1. **Build → Firestore Database → Create database**
 2. Режим: **Production** (rules зададите ниже)
-3. Регион: выберите ближайший пользователям (например `europe-west1`).  
+3. Регион: выберите ближайший пользователям (например `europe-west1`).
+
    **Realtime Database** и **Firestore** могут быть в разных регионах, но для latency лучше один регион.
 
 ### 8.2. Структура коллекций
@@ -478,13 +479,6 @@ firebase deploy --only firestore:rules
       ]
     },
     {
-      "collectionGroup": "messages",
-      "queryScope": "COLLECTION_GROUP",
-      "fields": [
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    },
-    {
       "collectionGroup": "calls",
       "queryScope": "COLLECTION",
       "fields": [
@@ -508,25 +502,13 @@ firebase deploy --only firestore:rules
         { "fieldPath": "isFavorite", "order": "DESCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
-    },
-    {
-      "collectionGroup": "users",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "usernameLower", "order": "ASCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "users",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "phone", "order": "ASCENDING" }
-      ]
     }
   ],
   "fieldOverrides": []
 }
 ```
+
+В массив `indexes` кладут только **составные** индексы (2+ поля). Однополевые (`messages.createdAt`, `users.phone`, `users.usernameLower`) Firestore создаёт сам — попытка задеплоить их как composite даёт `400, this index is not necessary`. Лента сообщений в чате (`orderBy('createdAt')` на подколлекции) индекс из файла не требует.
 
 Деплой:
 

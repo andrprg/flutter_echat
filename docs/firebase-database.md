@@ -602,21 +602,20 @@ chatBackgrounds/{userId}/{chatId}/{fileName}
 
 ## 8. Индексы Firestore
 
-Составные индексы, которые понадобятся сразу:
+Составные индексы (в `firestore.indexes.json` → `indexes`) — только 2+ поля:
 
 | Коллекция | Поля |
 | --- | --- |
 | `chats` | `participantIds` (array-contains) + `lastMessageAt` DESC |
-| `chats/{id}/messages` | `createdAt` DESC |
 | `chats/{id}/messages` | `starredBy` (array-contains) + `createdAt` DESC |
 | `calls` | `participantIds` (array-contains) + `createdAt` DESC |
 | `stories` | `authorId` + `expiresAt` DESC |
 | `notifications` | `userId` + `createdAt` DESC |
 | `contacts` | `ownerId` + `isFavorite` + `createdAt` DESC |
-| `users` | `usernameLower` ASC |
-| `users` | `phone` ASC |
 
-Файл для деплоя: `firestore.indexes.json` (создаётся при подключении Firebase CLI).
+Однополевые (`messages.createdAt`, `users.usernameLower`, `users.phone`) Firestore индексирует автоматически — в `indexes` их не указывают (иначе deploy → `400, this index is not necessary`).
+
+Файл для деплоя: `firebase/firestore.indexes.json`.
 
 ---
 
