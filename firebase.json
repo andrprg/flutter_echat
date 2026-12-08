@@ -1,1 +1,9 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"flutter-echat-e1a52","appId":"1:978177747606:android:c30bd84b3bc92f3e60f0b7","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"flutter-echat-e1a52","configurations":{"android":"1:978177747606:android:c30bd84b3bc92f3e60f0b7","web":"1:978177747606:web:195897d31349322a60f0b7","windows":"1:978177747606:web:8729c698de851b8d60f0b7"}}}}}}
+{"flutter":{"platforms":{"android":{"default":{"projectId":"flutter-echat-e1a52","appId":"1:978177747606:android:c30bd84b3bc92f3e60f0b7","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"flutter-echat-e1a52","configurations":{"android":"1:978177747606:android:c30bd84b3bc92f3e60f0b7","web":"1:978177747606:web:195897d31349322a60f0b7","windows":"1:978177747606:web:8729c698de851b8d60f0b7"}}}}},
+"firestore": {
+    "rules": "firebase/firestore.rules",
+    "indexes": "firebase/firestore.indexes.json"
+  },
+  "database": {
+    "rules": "firebase/database.rules.json"
+  }
+}
