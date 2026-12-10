@@ -17,7 +17,7 @@
 7. [Repository](#7-repository)
 8. [Presentation](#8-presentation)
 9. [Auth guard (go_router)](#9-auth-guard-go_router)
-10. [Cloud Function (опционально)](#10-cloud-function-опционально)
+10. [Cloud Function (backlog, фаза 9)](#10-cloud-function-backlog-фаза-9)
 11. [Проверка](#11-проверка)
 12. [Типичные ошибки](#12-типичные-ошибки)
 
@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | Register | `createUserWithEmailAndPassword` | Пользователь в **Authentication → Users** |
 | User Information | Firestore `users/{uid}` | Профиль (имя, email, eChatPublicId, …) |
-| Дефолты настроек | Firestore `userSettings/{uid}` | Тема, уведомления (клиент или Function) |
+| Дефолты настроек | Firestore `userSettings/{uid}` | Тема, уведомления (**с клиента** на MVP) |
 
 SDK Auth / Firestore вызываются **только** в DataSource (`features/auth/data/`), не в `presentation/`.
 
@@ -47,7 +47,7 @@ SDK Auth / Firestore вызываются **только** в DataSource (`featu
 /signup/profile  (User Information: имя, аватар)
     → UserRepository.createProfile(...)
     → Firestore: users/{uid}
-    → userSettings/{uid} (клиент или Cloud Function)
+    → userSettings/{uid} (с клиента, в том же flow)
     → /security  или Home
 ```
 
@@ -190,7 +190,7 @@ Future<void> createUserProfile({
 
 Поля — [firebase-database.md §5.1](./firebase-database.md#51-usersuserid).
 
-`userSettings/{uid}` — дефолты из [§5.2](./firebase-database.md#52-usersettingsuserid). Предпочтительно Cloud Function при создании Auth-пользователя ([firebase-setup.md §12](./firebase-setup.md#12-cloud-functions)); на MVP допустимо `set` с клиента сразу после `users/{uid}`.
+`userSettings/{uid}` — дефолты из [§5.2](./firebase-database.md#52-usersettingsuserid). На MVP: `set` с клиента сразу после `users/{uid}` в том же `createProfile`. Cloud Function `onUserCreated` — опционально в фазе 9 ([firebase-setup.md §12](./firebase-setup.md#12-cloud-functions-опционально-фаза-9)).
 
 Проверка «профиль уже есть» для redirect:
 
@@ -298,11 +298,9 @@ redirect: (context, state) {
 
 ---
 
-## 10. Cloud Function (опционально)
+## 10. Cloud Function (backlog, фаза 9)
 
-При создании пользователя Auth создать `userSettings` (и при желании дописать `eChatPublicId` / `searchTokens`). Пример — [firebase-setup.md §12.2](./firebase-setup.md#122-минимальный-набор-функций).
-
-На Spark без Identity Platform: создавать `userSettings` с клиента в том же `createProfile`.
+На MVP не требуется. Позже: при создании пользователя Auth создать `userSettings` (и при желании дописать `eChatPublicId` / `searchTokens`). Пример — [firebase-setup.md §12.2](./firebase-setup.md#122-минимальный-набор-функций-после-mvp). До тех пор — только клиентский `createProfile`.
 
 ---
 
@@ -312,8 +310,7 @@ redirect: (context, state) {
 | --- | --- |
 | Авторизация пройдена | **Authentication → Users** |
 | Профиль | **Firestore → Data** → `users/{uid}` |
-| Настройки | `userSettings/{uid}` |
-| Лог Function | **Functions → Logs** (`createUserSettings` / `onUserCreated`) |
+| Настройки | `userSettings/{uid}` (создан клиентом вместе с профилем) |
 
 Полный сценарий: [firebase-events.md §9.2](./firebase-events.md#92-регистрация).
 
@@ -322,6 +319,7 @@ redirect: (context, state) {
 - [ ] Тестовый email + пароль → пользователь в Auth
 - [ ] Повторная регистрация на тот же email → ошибка `email-already-in-use`
 - [ ] После User Information есть `users/{uid}` с `displayName`, `email`, `eChatPublicId`
+- [ ] Есть `userSettings/{uid}` с дефолтами (тот же клиентский flow)
 - [ ] Без auth запись в `users` даёт `PERMISSION_DENIED`
 - [ ] Guard: выход → `/login`; вход без профиля → `/signup/profile`
 
@@ -340,7 +338,7 @@ redirect: (context, state) {
 
 ## Связанные документы
 
-- [firebase-setup.md](./firebase-setup.md) — включение Auth, rules, Functions
+- [firebase-setup.md](./firebase-setup.md) — включение Auth, rules; Functions — фаза 9
 - [firebase-database.md](./firebase-database.md) — поля `users`, `userSettings`
 - [firebase-events.md](./firebase-events.md) — отладка регистрации в Console
 - [firebase-flutter-connect.md](./firebase-flutter-connect.md) — SDK и `main.dart`

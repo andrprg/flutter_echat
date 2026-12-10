@@ -40,7 +40,7 @@ final class AppRouterProvider extends $NotifierProvider<AppRouter, GoRouter> {
   }
 }
 
-String _$appRouterHash() => r'77e72ba12a548ccf2b50d8ebb3ad3e723d41b288';
+String _$appRouterHash() => r'9c68050c646068593bb5788e8821ae31575ffe11';
 
 abstract class _$AppRouter extends $Notifier<GoRouter> {
   GoRouter build();

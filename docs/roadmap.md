@@ -12,7 +12,7 @@
 
 **Легенда:** `[ ]` — не начато · `[~]` — в работе · `[x]` — готово
 
-**Статус на 2026-12-07:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фазы 1–2 — только документация/пустые заготовки файлов. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
+**Статус на 2026-12-09:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фаза 1.1–1.3 — Firebase подключён (Android / web / Windows); rules/indexes Firestore + RTDB задеплоены; Storage (Console / rules) отложен; 1.4 — core providers Auth/Firestore/RTDB + `FirestorePaths` готовы, остаётся `firebaseStorageProvider`. **MVP без Cloud Functions / Blaze** — агрегаты (`userSettings`, `lastMessage`, `unreadCount`) и in-app уведомления делает клиент; CF — опциональный backlog (фаза 9). Фаза 2 — документация + заглушки экранов. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
 
 ---
 
@@ -21,15 +21,15 @@
 | Фаза | Название                         | Результат                                                          |
 | ---- | -------------------------------- | ------------------------------------------------------------------ |
 | 0    | Фундамент                        | Структура, стек, adaptive shell, smart/dumb каркас                 |
-| 1    | Firebase & Core                  | Подключён Firebase, core-слой, rules                               |
+| 1    | Firebase & Core                  | Firebase, core, rules под клиентские агрегаты (без CF)             |
 | 2    | Auth & Onboarding                | Splash → Login → Profile setup (все ширины)                  |
 | 3    | Chats MVP                        | Список + переписка 1:1; phone stack / tablet–desktop master–detail |
 | 4    | Groups                           | Группы + split view на wide                                        |
 | 5    | Profile & More                   | Профиль, настройки; constrained layout на desktop                  |
-| 6    | Расширения                       | Звонки, push, typing, медиа, block/report                          |
+| 6    | Расширения                       | Звонки, in-app notify, typing, медиа, block/report                 |
 | 7    | Adaptive polish & multi-platform | Desktop chrome, keyboard, resize, golden по breakpoints            |
 | 8    | Релиз                            | Тесты, polish, store / desktop distribuция                         |
-| 9    | Backlog                          | COMING SOON из Figma                                               |
+| 9    | Backlog                          | Cloud Functions, FCM background, COMING SOON из Figma              |
 
 ---
 
@@ -76,6 +76,7 @@
 - [x] **Phone:** `StatefulShellRoute` + нижняя навигация — Chats | Groups | Profile | More (`TBottomNavBar`)
 - [x] **Tablet / Desktop:** Shell с `NavigationRail` / sidebar (те же 4 раздела) — `TNavigationRail` / `TNavigationSidebar`
 - [x] Общие маршруты; shell выбирает chrome по `appBreakpointProvider` (`nav_shell.dart` + `ResponsiveBuilder`)
+
 - [~] Заготовка master–detail слота для `/chats` и `/groups`: маршруты + `ChatsShellScreen` / `GroupsShellScreen` есть; пока phone-stack (list **или** thread), `TwoPane` в shell ещё не подключён ([architecture_echat.md §4.3](./architecture_echat.md#43-masterdetail-chats--groups))
   - Auth `redirect` — не в фазе 0: см. **2.7** (нужен Firebase / `currentUserProvider`)
 
@@ -90,50 +91,45 @@
 
 ## Фаза 1 — Firebase & Core
 
-**Цель:** Firebase работает, rules задеплоены, core ready.
+**Цель:** Firebase работает, rules задеплоены, core ready. Cloud Functions и Blaze **не обязательны** для MVP.
 
 > Инструкции: [firebase-flutter-connect.md](./firebase-flutter-connect.md), [firebase-setup.md](./firebase-setup.md), [firebase-events.md](./firebase-events.md)
 
 ### 1.1. Подключение Flutter
 
-- [ ] `flutterfire configure` (Android + iOS; при необходимости Windows / macOS / web)
-
-- [~] `ProviderScope` в `main.dart` есть; `Firebase.initializeApp` и Firebase-пакеты в `pubspec` — нет
-
-- [ ] Android: Google Services plugin, `minSdk 23`
-- [ ] iOS: `pod install`, проверка `GoogleService-Info.plist`
-- [ ] Desktop/web: проверить поддерживаемые Firebase-плагины; fallback-план для Auth/Storage где SDK ограничен
+- [x] `flutterfire configure` (Android + web + Windows; см. [firebase-flutter-connect.md](./firebase-flutter-connect.md))
+- [x] `ProviderScope` + `Firebase.initializeApp` в `main.dart`; `firebase_core` в `pubspec`; `lib/firebase_options.dart`
+- [x] Android: Google Services plugin, `minSdk 23`, `google-services.json`
+- [x] Desktop/web: web + Windows в `firebase_options`; ограничения Windows / fallback задокументированы в [firebase-flutter-connect.md §2.5 / §8](./firebase-flutter-connect.md)
 
 ### 1.2. Firebase Console
 
-- [ ] Создать проект Firebase
-- [ ] Включить **Authentication → Email/Password**
-- [ ] Создать **Firestore** (production mode)
-- [ ] Создать **Realtime Database**
+- [x] Создать проект Firebase (`flutter-echat-e1a52`)
+- [x] Включить **Authentication → Email/Password**
+- [x] Создать **Firestore** (production mode)
+- [x] Создать **Realtime Database**
 - [ ] Создать **Storage**
 
 ### 1.3. Rules & indexes
 
-- [ ] `firebase/firestore.rules` — по [firebase-setup.md](./firebase-setup.md)
-- [ ] `firebase/firestore.indexes.json`
-- [ ] `firebase/database.rules.json` (`/status`, `/typing`)
-- [ ] `firebase/storage.rules`
-- [ ] `firebase deploy --only firestore:rules,firestore:indexes,database,storage`
+- [x] `firebase/firestore.rules` — по [firebase-setup.md](./firebase-setup.md)
+- [x] `firebase/firestore.indexes.json`
+- [x] `firebase/database.rules.json` (`/status`, `/typing`)
+- [ ] `firebase/storage.rules` — отложено (Storage в Console ещё не создан)
+- [x] `firebase deploy --only firestore:rules,firestore:indexes,database`
+- [x] **Адаптировать rules под клиент (без CF):** участник чата может обновлять `chats.lastMessage` / `lastMessageAt` при отправке; участник может инкрементировать `members/{peerId}.unreadCount` и сбрасывать свой `unreadCount` при прочтении; `notifications` — create только себе (или только in-app без этой коллекции на MVP). Убрать комментарии «только через Cloud Functions» там, где логика переехала на клиент. Задеплоить rules.
 
 ### 1.4. Core providers
 
-- [ ] `@Riverpod(keepAlive)` — `firebaseAuthProvider`
-- [ ] `@Riverpod(keepAlive)` — `firestoreProvider`
-- [ ] `@Riverpod(keepAlive)` — `firebaseDatabaseProvider`
+- [x] `@Riverpod(keepAlive)` — `firebaseAuthProvider`
+- [x] `@Riverpod(keepAlive)` — `firestoreProvider`
+- [x] `@Riverpod(keepAlive)` — `firebaseDatabaseProvider`
 - [ ] `@Riverpod(keepAlive)` — `firebaseStorageProvider`
-- [ ] `FirestorePaths` — константы коллекций ([firebase-database.md §4](./firebase-database.md))
+- [x] `FirestorePaths` — константы коллекций ([firebase-database.md §4](./firebase-database.md))
 
-### 1.5. Cloud Functions (минимум)
+### 1.5. Решение MVP: агрегаты на клиенте
 
-- [ ] Init `functions/` (TypeScript)
-- [ ] `onUserCreate` → документ `userSettings/{uid}`
-- [ ] `onMessageCreate` → `chats.lastMessage`, increment `unreadCount`
-- [ ] Deploy functions (Blaze plan)
+> **Не** инициализировать / деплоить `functions/`, **не** требовать Blaze. Клиент пишет агрегаты; ограничение — полями в rules (п. 1.3) + проверками в DataSource. Реализация контрактов — в фичах: `userSettings` → **2.5**; `sendMessage` / mark-as-read → **3.1** / **3.4**. Серверные триггеры — фаза 9.
 
 ---
 
@@ -178,6 +174,7 @@
 - [ ] **Sign Up _ User Information** — имя + аватар (dumb form)
 - [ ] Загрузка аватара → Storage `avatars/{uid}/`
 - [ ] Создание `users/{uid}` (displayName, email, eChatPublicId, …)
+- [ ] Создание `userSettings/{uid}` с дефолтами **с клиента** в том же flow регистрации (тот же набор полей, что раньше планировался в `onUserCreate`; не Cloud Function)
 - [ ] Redirect → Security setup или Home
 
 ### 2.6. Feature `security` (локально)
@@ -185,8 +182,8 @@
 - [ ] **Set Face ID / Touch ID / PIN Security** — UI по Figma; на desktop — PIN (biometrics по платформе)
 - [ ] `flutter_secure_storage` — PIN (не в Firestore)
 - [ ] Флаги `faceIdEnabled`, `touchIdEnabled`, `pinEnabled` в `users`
-- [ ] **Setting _ Notification** — запрос разрешения FCM / OS notifications
-- [ ] Создание `userSettings/{uid}` (defaults)
+- [ ] **Setting _ Notification** — запрос разрешения OS / local notifications (FCM background — фаза 9)
+- [ ] Убедиться, что `userSettings/{uid}` уже создан на шаге 2.5; иначе idempotent `set` дефолтов с клиента
 
 ### 2.7. Auth guard
 
@@ -203,9 +200,10 @@
 ### 3.1. Feature `chats` — domain & data
 
 - [ ] Entities: `Chat`, `ChatMember`, `Message`, enums `MessageType`, `MessageStatus`
-- [ ] `ChatRepository`: `watchChats`, `watchMessages`, `sendMessage`, `getOrCreateDirectChat`
+- [ ] `ChatRepository`: `watchChats`, `watchMessages`, `sendMessage`, `getOrCreateDirectChat`, `markChatRead`
 - [ ] DTO: `ChatDto`, `MessageDto`, `MemberDto`
-- [ ] `ChatRemoteDataSource` (Firestore)
+- [ ] `ChatRemoteDataSource` (Firestore): `sendMessage` = одна `WriteBatch` / transaction — `messages/{id}` + `chats/{id}` (`lastMessage`, `lastMessageAt`, `updatedAt`) + `FieldValue.increment` для `members/{peer}.unreadCount` (**без** Cloud Functions; rules — п. 1.3)
+- [ ] `markChatRead` в data: сброс своего `members/{uid}.unreadCount` (+ `readBy` у сообщений) с клиента
 - [ ] `TypingRemoteDataSource` (RTDB `/typing/{chatId}/{uid}`)
 - [ ] `PresenceRemoteDataSource` (RTDB `/status/{uid}`)
 
@@ -235,7 +233,8 @@
 - [ ] **Chats _ Conversation** — reverse list; пузырьки incoming/outgoing, timestamp, status (sent/delivered/read) — shared dumb
 - [ ] **Conversation _ Typing** — подписка RTDB typing
 - [ ] Composer: текст + Send; на desktop — Enter = send, Shift+Enter = newline
-- [ ] Optimistic send в `ChatThreadController`
+- [ ] Optimistic send в `ChatThreadController` → `ChatRepository.sendMessage` (клиентский batch из §3.1)
+- [ ] При открытии / фокусе треда — `markChatRead` (сброс своего `members/{uid}.unreadCount` + `readBy`; контракт data — §3.1)
 - [ ] Pagination: `limit(40)` + load more
 - [ ] Не знать про список чатов и breakpoint внутри dumb-view
 
@@ -352,15 +351,15 @@
 - [ ] **Chats _ Call / Calling / Video Calling** — smart overlay + dumb call UI
 - [ ] Firestore `calls/{id}` — signaling metadata
 - [ ] Интеграция WebRTC (Agora / LiveKit) — медиапоток; проверить desktop SDK
-- [ ] FCM data message для входящего звонка (mobile); desktop — in-app / local notification
+- [ ] Входящий звонок на MVP: in-app / local notification по Firestore `calls/{id}` (оба online); background FCM — фаза 9
 - [ ] **Groups _ Call / Video Calling**
 
-### 6.4. Push-уведомления
+### 6.4. Уведомления (без Cloud Functions)
 
-- [ ] FCM token → `users/{uid}/devices/{deviceId}`
-- [ ] **Notification** — in-app список `notifications`
-- [ ] Cloud Function: push при новом message (respect mute)
-- [ ] Tap notification → open chat (учитывать master–detail на wide)
+- [ ] In-app: подписка на новые сообщения / коллекцию `notifications` с клиента; respect `members.isMuted` и `userSettings`
+- [ ] Local notifications (foreground / когда приложение живо) — опционально через платформенный плагин
+- [ ] Запись FCM token → `users/{uid}/devices/{deviceId}` — можно сохранить заранее; **отправка** background push с сервера — не в MVP (фаза 9 + Blaze)
+- [ ] Tap in-app / local notification → open chat (учитывать master–detail на wide)
 
 ### 6.5. Chat customization
 
@@ -424,6 +423,24 @@
 ### 8.3. Production Firebase
 
 - [ ] SHA-1/SHA-256 release keystore в Console
-- [ ] Firestore rules review
+- [ ] Firestore rules review (клиентские агрегаты: нет лишних полей, нет эскалации прав)
 - [ ] Storage quotas, lifecycle rules
 - [ ] Crashlytics / Analytics (опционально)
+
+---
+
+## Фаза 9 — Backlog
+
+**Цель:** то, что сознательно отложено с MVP; COMING SOON из Figma.
+
+### 9.1. Cloud Functions (опционально, нужен Blaze)
+
+- [ ] Init `functions/` (TypeScript) + `firebase deploy --only functions`
+- [ ] `onUserCreate` → `userSettings/{uid}` (вместо клиентского create)
+- [ ] `onMessageCreate` → `lastMessage`, `unreadCount` (вместо клиентского batch); ужесточить rules снова
+- [ ] FCM push при новом message / звонке (respect mute)
+- [ ] Перенос агрегатов с клиента на сервер без ломки API репозиториев
+
+### 9.2. Прочее
+
+- [ ] COMING SOON из Figma (Stories и т.п. — по мере приоритизации)

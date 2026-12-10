@@ -4,7 +4,8 @@
 
 > **Подключение Flutter.** Если Firebase ещё не связан с приложением, начните с [firebase-flutter-connect.md](./firebase-flutter-connect.md).  
 > **Регистрация.** Auth → `users` / `userSettings`: [firebase-registration.md](./firebase-registration.md).  
-> **События.** Как отслеживать записи в Firestore, логи Functions и Analytics: [firebase-events.md](./firebase-events.md).
+> **События.** Как отслеживать записи в Firestore / Auth / RTDB и (опционально) Functions: [firebase-events.md](./firebase-events.md).  
+> **MVP.** Без Cloud Functions / Blaze: агрегаты и `userSettings` пишет клиент; CF — [roadmap.md](./roadmap.md) фаза 9.
 
 ---
 
@@ -21,7 +22,7 @@
 9. [Realtime Database](#9-realtime-database)
 10. [Cloud Storage](#10-cloud-storage)
 11. [Cloud Messaging (FCM)](#11-cloud-messaging-fcm)
-12. [Cloud Functions](#12-cloud-functions)
+12. [Cloud Functions (опционально, фаза 9)](#12-cloud-functions-опционально-фаза-9)
 13. [Проверка после настройки](#13-проверка-после-настройки)
 14. [Типичные ошибки](#14-типичные-ошибки)
 15. [Отслеживание событий](#15-отслеживание-событий)
@@ -36,10 +37,10 @@
 | **Cloud Firestore** | `users`, `chats`, `messages`, `calls`, `contacts`, … |
 | **Realtime Database** | Online / last seen, индикатор «печатает» |
 | **Cloud Storage** | Аватары, фото, видео, голосовые, файлы, фоны чатов |
-| **Cloud Messaging** | Push-уведомления (сообщения, звонки) |
-| **Cloud Functions** | `lastMessage`, `unreadCount`, FCM, профиль при регистрации |
+| **Cloud Messaging** | Токен устройства сейчас; background push — после CF / Blaze (фаза 9) |
+| **Cloud Functions** | Опционально после MVP: агрегаты, FCM, `userSettings` на сервере |
 
-Billing (Blaze plan) понадобится для **Cloud Functions** в production.
+На MVP Blaze **не** нужен. Billing понадобится, когда подключите Cloud Functions (фаза 9).
 
 ---
 
@@ -52,8 +53,8 @@ Billing (Blaze plan) понадобится для **Cloud Functions** в produc
 
 | Платформа | Package / Bundle ID |
 | --- | --- |
-| Android | `com.example.flutter_echat` (см. `android/app/build.gradle.kts`) |
-| iOS | `com.example.flutterEchat` (замените на свой при публикации) |
+| Android | `com.andrprg.flutter_echat` (см. `android/app/build.gradle.kts`) |
+| iOS | `com.andrprg.flutterEchat` (замените на свой при публикации) |
 | Web | опционально |
 
 5. Скачайте конфиги (их позже создаст FlutterFire CLI автоматически):
@@ -309,7 +310,7 @@ await FirebaseFirestore.instance.collection('users').doc(uid).set({
 });
 ```
 
-Документ `userSettings/{uid}` лучше создавать **Cloud Function** при регистрации (см. §12), либо с клиента с теми же дефолтами, что в [§5.2](./firebase-database.md#52-usersettingsuserid).
+Документ `userSettings/{uid}` на MVP создавайте **с клиента** сразу после `users/{uid}` (те же дефолты, что в [§5.2](./firebase-database.md#52-usersettingsuserid)). Cloud Function `onUserCreated` — опционально в фазе 9 (см. §12).
 
 Полная реализация регистрации по слоям (domain / DataSource / repository / UI / guard): [firebase-registration.md](./firebase-registration.md).
 
@@ -321,7 +322,8 @@ await FirebaseFirestore.instance.collection('users').doc(uid).set({
 
 1. **Build → Firestore Database → Create database**
 2. Режим: **Production** (rules зададите ниже)
-3. Регион: выберите ближайший пользователям (например `europe-west1`).  
+3. Регион: выберите ближайший пользователям (например `europe-west1`).
+
    **Realtime Database** и **Firestore** могут быть в разных регионах, но для latency лучше один регион.
 
 ### 8.2. Структура коллекций
@@ -332,13 +334,13 @@ Firestore **не требует** предварительного создан�
 | Коллекция | Когда создаётся |
 | --- | --- |
 | `users` | После Sign Up _ User Information |
-| `userSettings` | При регистрации (Function или клиент) |
+| `userSettings` | При регистрации **с клиента** (тот же flow, что `users`) |
 | `chats` + `members` | Первое сообщение / Create Group |
 | `messages` | Отправка сообщения в чате |
 | `contacts` | Add Friend |
 | `calls` | Начало звонка |
 | `blocks`, `reports` | Block / Report в User Information |
-| `notifications` | Cloud Function при событиях |
+| `notifications` | Опционально с клиента (только себе) или только in-app без коллекции |
 
 ### 8.3. Правила безопасности
 
@@ -409,18 +411,26 @@ service cloud.firestore {
         && request.auth.uid in resource.data.participantIds;
       allow create: if isSignedIn()
         && request.auth.uid in request.resource.data.participantIds;
-      // lastMessage / unreadCount — только через Cloud Functions
+      // MVP: участник обновляет lastMessage / lastMessageAt / updatedAt при sendMessage
       allow update: if isSignedIn()
         && request.auth.uid in resource.data.participantIds
-        && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['lastMessage', 'lastMessageAt']);
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['lastMessage', 'lastMessageAt', 'updatedAt']);
 
       match /members/{memberId} {
         allow read: if isChatMember(chatId);
         allow create: if isSignedIn(); // ужесточите: только admin/owner группы
-        allow update: if isOwner(memberId)
-          && !request.resource.data.diff(resource.data).affectedKeys()
-              .hasAny(['unreadCount']);
+        // Свой документ: настройки + сброс unreadCount.
+        // Чужой: только unreadCount (инкремент отправителем) при isChatMember.
+        allow update: if isChatMember(chatId)
+          && (
+            (isOwner(memberId)
+              && !request.resource.data.diff(resource.data).affectedKeys()
+                  .hasAny(['userId', 'role', 'joinedAt']))
+            || (!isOwner(memberId)
+              && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['unreadCount']))
+          );
       }
 
       match /messages/{messageId} {
@@ -444,7 +454,9 @@ service cloud.firestore {
     match /notifications/{notificationId} {
       allow read, update: if isSignedIn()
         && resource.data.userId == request.auth.uid;
-      allow create: if false; // только Cloud Functions
+      // MVP: create только себе; либо не используйте коллекцию (in-app без неё)
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid;
     }
 
     match /reports/{reportId} {
@@ -455,6 +467,8 @@ service cloud.firestore {
   }
 }
 ```
+
+Канонический файл: `firebase/firestore.rules`. Пример выше — целевые rules для MVP (клиентские агрегаты); после правок задеплойте (см. [roadmap.md](./roadmap.md) п. 1.3).
 
 Деплой правил:
 
@@ -475,13 +489,6 @@ firebase deploy --only firestore:rules
       "fields": [
         { "fieldPath": "participantIds", "arrayConfig": "CONTAINS" },
         { "fieldPath": "lastMessageAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "messages",
-      "queryScope": "COLLECTION_GROUP",
-      "fields": [
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
     },
     {
@@ -508,25 +515,13 @@ firebase deploy --only firestore:rules
         { "fieldPath": "isFavorite", "order": "DESCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
-    },
-    {
-      "collectionGroup": "users",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "usernameLower", "order": "ASCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "users",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "phone", "order": "ASCENDING" }
-      ]
     }
   ],
   "fieldOverrides": []
 }
 ```
+
+В массив `indexes` кладут только **составные** индексы (2+ поля). Однополевые (`messages.createdAt`, `users.phone`, `users.usernameLower`) Firestore создаёт сам — попытка задеплоить их как composite даёт `400, this index is not necessary`. Лента сообщений в чате (`orderBy('createdAt')` на подколлекции) индекс из файла не требует.
 
 Деплой:
 
@@ -762,11 +757,13 @@ FirebaseMessaging.instance.onTokenRefresh.listen((newToken) {
 });
 ```
 
-Push о новых сообщениях и звонках отправляйте из **Cloud Functions** (клиент не должен писать в `notifications` — см. rules).
+На MVP: in-app / local notifications; запись в `notifications` — только себе (см. rules) или без коллекции. Background push о сообщениях и звонках — из **Cloud Functions** после Blaze (фаза 9).
 
 ---
 
-## 12. Cloud Functions
+## 12. Cloud Functions (опционально, фаза 9)
+
+На MVP **не** инициализируйте и **не** деплойте `functions/`. Агрегаты и `userSettings` пишет клиент; rules — §8.3. Ниже — когда будете переносить логику на сервер.
 
 ### 12.1. Инициализация
 
@@ -777,16 +774,19 @@ firebase init functions
 - Language: **TypeScript** (рекомендуется) или JavaScript
 - ESLint: по желанию
 - Install dependencies: Yes
+- Нужен **Blaze** plan
 
 Папка: `functions/`.
 
-### 12.2. Минимальный набор функций
+### 12.2. Минимальный набор функций (после MVP)
 
 | Функция | Триггер | Задача |
 | --- | --- | --- |
-| `onUserCreated` | Auth `onCreate` | `userSettings`, `eChatPublicId`, searchTokens |
-| `onMessageCreated` | Firestore `chats/{id}/messages/{id}` onCreate | `lastMessage`, `unreadCount`, FCM |
+| `onUserCreated` | Auth `onCreate` | `userSettings`, `eChatPublicId`, searchTokens (вместо клиента) |
+| `onMessageCreated` | Firestore `chats/{id}/messages/{id}` onCreate | `lastMessage`, `unreadCount`, FCM (вместо клиентского batch) |
 | `onCallCreated` | `calls/{id}` onCreate | FCM «входящий звонок» |
+
+После деплоя ужесточите rules: снова запретите клиенту писать `lastMessage` / чужой `unreadCount` / create в `notifications`.
 
 Пример `functions/src/index.ts` (упрощённо):
 
@@ -860,17 +860,18 @@ firebase deploy --only functions
 
 - [ ] `flutter run` — приложение стартует без ошибки `Firebase.initializeApp`
 - [ ] Auth: тестовый пользователь → пользователь в **Authentication**
-- [ ] После регистрации есть документы `users/{uid}` и `userSettings/{uid}`
+- [ ] После регистрации есть документы `users/{uid}` и `userSettings/{uid}` (**оба с клиента**)
 - [ ] Создание личного чата: `chatId = sorted(uids).join('_')`
-- [ ] Отправка сообщения → документ в `messages`, обновление `chats.lastMessage`
+- [ ] Отправка сообщения → batch: `messages` + `chats.lastMessage` / `lastMessageAt` + `members/{peer}.unreadCount`
+- [ ] Mark-as-read → свой `members/{uid}.unreadCount` сброшен
 - [ ] RTDB: `/status/{uid}` меняется online/offline
 - [ ] Storage: загрузка аватара → URL в `users.photoUrl`
-- [ ] FCM: токен в `users/{uid}/devices/...`
-- [ ] Rules: неавторизованный клиент не читает чужие чаты
+- [ ] FCM token (опционально): в `users/{uid}/devices/...` (отправка push — не MVP)
+- [ ] Rules: неавторизованный клиент не читает чужие чаты; участник может писать агрегаты
 
 Быстрая проверка Firestore из Console: **Firestore → Data** — должны появиться коллекции после действий в приложении.
 
-Как смотреть каждое действие (сообщение, typing, логи функций) — [firebase-events.md](./firebase-events.md).
+Как смотреть каждое действие (сообщение, typing) — [firebase-events.md](./firebase-events.md).
 
 ---
 
@@ -882,14 +883,14 @@ firebase deploy --only functions
 | Auth `email-already-in-use` / `wrong-password` | Маппинг кодов `FirebaseAuthException` → `Failure` (см. [firebase-registration.md §5](./firebase-registration.md#5-data--authremotedatasource)) |
 | `PERMISSION_DENIED` в Firestore | Проверьте `firestore.rules`, авторизован ли пользователь |
 | Запрос чатов без индекса | Выполните `firebase deploy --only firestore:indexes` |
-| `unreadCount` не обновляется | Реализуйте Cloud Function; клиент не может писать поле (rules) |
+| `unreadCount` / `lastMessage` не обновляются | Клиентский batch в DataSource; rules разрешают участнику эти поля (см. §8.3) |
 | Storage upload denied | Проверьте `storage.rules` и размер/тип файла |
 
 ---
 
 ## 15. Отслеживание событий
 
-После настройки сервисов проверка идёт не только чеклистом выше. Полный разбор: Console (Firestore / Auth / RTDB / Storage), логи Cloud Functions, `snapshots()` в DataSource, Analytics, эмулятор — [firebase-events.md](./firebase-events.md).
+После настройки сервисов проверка идёт не только чеклистом выше. Полный разбор: Console (Firestore / Auth / RTDB / Storage), `snapshots()` в DataSource, эмулятор; логи Functions — только если CF уже задеплоены — [firebase-events.md](./firebase-events.md).
 
 ---
 
@@ -897,7 +898,7 @@ firebase deploy --only functions
 
 - [Структура базы данных E-Chat](./firebase-database.md) — поля коллекций, индексы, MVP
 - [Регистрация в Firebase](./firebase-registration.md) — Email/Password, профиль, слои приложения
-- [Отслеживание событий Firebase](./firebase-events.md) — Console, Functions Logs, Analytics
+- [Отслеживание событий Firebase](./firebase-events.md) — Console, DataSource, опционально Functions Logs
 - [Подключение Flutter](./firebase-flutter-connect.md) — `flutterfire configure`, `main.dart`
 - [FlutterFire documentation](https://firebase.google.com/docs/flutter/setup)
 - [Email/Password Auth Flutter](https://firebase.google.com/docs/auth/flutter/password-auth)
@@ -907,12 +908,13 @@ firebase deploy --only functions
 ## Рекомендуемый порядок работ
 
 1. `flutterfire configure` + зависимости + `main.dart`
-2. Email/Password Auth + создание `users` / `userSettings` — [firebase-registration.md](./firebase-registration.md)
-3. Firestore rules + indexes
-4. Чаты и сообщения (MVP Chats / Groups)
+2. Email/Password Auth + создание `users` / `userSettings` **с клиента** — [firebase-registration.md](./firebase-registration.md)
+3. Firestore rules под клиентские агрегаты + indexes (§8.3)
+4. Чаты и сообщения: клиентский batch (`lastMessage`, `unreadCount`) — MVP Chats / Groups
 5. RTDB presence + typing
 6. Storage для медиа
-7. FCM + Cloud Functions
+7. In-app / local notifications; FCM token опционально
 8. Calls, blocks, reports
+9. (Backlog) Cloud Functions + Blaze + background FCM — [roadmap.md](./roadmap.md) фаза 9
 
 После шага 4 уже можно собирать экраны **Chats** и **Chats _ Conversation** из Figma на реальных данных.
