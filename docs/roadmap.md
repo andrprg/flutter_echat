@@ -117,7 +117,7 @@
 - [x] `firebase/database.rules.json` (`/status`, `/typing`)
 - [ ] `firebase/storage.rules` — отложено (Storage в Console ещё не создан)
 - [x] `firebase deploy --only firestore:rules,firestore:indexes,database`
-- [ ] **Адаптировать rules под клиент (без CF):** участник чата может обновлять `chats.lastMessage` / `lastMessageAt` при отправке; участник может инкрементировать `members/{peerId}.unreadCount` и сбрасывать свой `unreadCount` при прочтении; `notifications` — create только себе (или только in-app без этой коллекции на MVP). Убрать комментарии «только через Cloud Functions» там, где логика переехала на клиент. Задеплоить rules.
+- [x] **Адаптировать rules под клиент (без CF):** участник чата может обновлять `chats.lastMessage` / `lastMessageAt` при отправке; участник может инкрементировать `members/{peerId}.unreadCount` и сбрасывать свой `unreadCount` при прочтении; `notifications` — create только себе (или только in-app без этой коллекции на MVP). Убрать комментарии «только через Cloud Functions» там, где логика переехала на клиент. Задеплоить rules.
 
 ### 1.4. Core providers
 
