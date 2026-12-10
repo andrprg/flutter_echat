@@ -1,13 +1,14 @@
 # Отслеживание событий Firebase — E-Chat
 
-Как смотреть, что происходит в Firebase во время разработки и в production: записи в базу, Auth, Cloud Functions, realtime-подписки в приложении, аналитика.
+Как смотреть, что происходит в Firebase во время разработки и в production: записи в базу, Auth, realtime-подписки в приложении, аналитика; логи Cloud Functions — только если CF уже задеплоены (фаза 9).
 
 В Firebase **нет одной кнопки «все события»**. Инструмент выбирают по типу события.
 
+> **MVP.** `lastMessage`, `unreadCount`, `userSettings` пишет клиент — смотрите **Firestore → Data**, не Functions Logs.  
 > **Настройка сервисов:** [firebase-setup.md](./firebase-setup.md)  
 > **Схема данных:** [firebase-database.md](./firebase-database.md)  
 > **Подключение Flutter:** [firebase-flutter-connect.md](./firebase-flutter-connect.md)  
-> **Архитектура:** [architecture.md](./architecture.md)
+> **Архитектура:** [architecture.md](./architecture.md) · [roadmap.md](./roadmap.md)
 
 ---
 
@@ -15,7 +16,7 @@
 
 1. [Карта: что где смотреть](#1-карта-что-где-смотреть)
 2. [Живые данные в Console](#2-живые-данные-в-console)
-3. [Логи Cloud Functions](#3-логи-cloud-functions)
+3. [Логи Cloud Functions (после MVP)](#3-логи-cloud-functions-после-mvp)
 4. [Подписки из Flutter](#4-подписки-из-flutter)
 5. [Firebase Analytics](#5-firebase-analytics)
 6. [Crashlytics](#6-crashlytics)
@@ -35,7 +36,8 @@
 | Пользователь зарегистрировался | **Authentication → Users** | Login / Register |
 | Online, last seen, «печатает» | **Realtime Database → Data** | Presence / typing |
 | Загрузка аватара, медиа | **Storage** | Файлы и URL в `users.photoUrl` |
-| `lastMessage`, `unreadCount`, FCM | **Functions → Logs** | Серверная логика после сообщения |
+| `lastMessage`, `unreadCount` (MVP) | **Firestore → Data** | Клиентский batch после `sendMessage` / mark-as-read |
+| Триггеры CF / FCM (после фазы 9) | **Functions → Logs** | Когда агрегаты перенесены на сервер |
 | Пользователь открыл чат, отправил сообщение | **Analytics → Events** / **DebugView** | Воронки, продукт (не отладка БД) |
 | Падение приложения | **Crashlytics** | Стабильность |
 | Кто именно записал документ | **Google Cloud → Audit Logs** | Расследования, не повседневная разработка |
@@ -56,8 +58,8 @@
 | --- | --- |
 | Регистрация | `users/{uid}`, `userSettings/{uid}` |
 | Создание личного чата | `chats/{sorted(uidA_uidB)}`, `members/{uid}` |
-| Отправка сообщения | `chats/{chatId}/messages/{messageId}` |
-| Обновление превью чата | `chats/{chatId}.lastMessage`, `lastMessageAt` (после Cloud Function) |
+| Отправка сообщения | `chats/{chatId}/messages/{messageId}` + `chats.lastMessage` / `lastMessageAt` + `members/{peer}.unreadCount` (тот же клиентский batch) |
+| Mark-as-read | `members/{me}.unreadCount` → 0 (+ `readBy` у сообщений) |
 | Звонок | `calls/{callId}` |
 | Add Friend | `contacts/{uid}/items/{peerId}` |
 
@@ -71,7 +73,7 @@
 
 - появился пользователь;
 - `uid` совпадает с `users/{uid}` в Firestore;
-- провайдер — Phone.
+- провайдер — Email/Password.
 
 **Authentication → Settings → Authorized domains** — если web-сборка или OAuth/email-link провайдеры падают на домене.
 
@@ -94,11 +96,11 @@
 
 ---
 
-## 3. Логи Cloud Functions
+## 3. Логи Cloud Functions (после MVP)
 
-По схеме E-Chat клиент **не** пишет `unreadCount` и `lastMessage` напрямую — это делают функции. Если сообщение есть в `messages`, а превью чата не обновилось, смотрите логи функции, а не только Firestore.
+На MVP функции **не** деплоятся: если `messages` есть, а `lastMessage` пустой — смотрите клиентский batch и [firestore.rules](./firebase-setup.md#83-правила-безопасности), не Functions Logs.
 
-Триггеры из [firebase-database.md §10](./firebase-database.md#10-cloud-functions-рекомендуемые) и [firebase-setup.md §12](./firebase-setup.md#12-cloud-functions):
+Когда CF подключены ([roadmap.md](./roadmap.md) фаза 9, [firebase-setup.md §12](./firebase-setup.md#12-cloud-functions-опционально-фаза-9)):
 
 | Функция | Триггер | Что должно быть в логе |
 | --- | --- | --- |
@@ -332,18 +334,16 @@ Flutter указывает на эмулятор через `useFirestoreEmulato
 
 1. В приложении отправить текст.
 2. **Firestore → Data** → `chats/{chatId}/messages/{id}` — документ есть, `senderId`, `text`, `createdAt`.
-3. **Functions → Logs** → `onChatMessageCreated` без ошибки.
-4. Документ `chats/{chatId}`: обновлены `lastMessage`, `lastMessageAt`.
-5. У получателя вырос `members/{peerUid}.unreadCount` (если функция это пишет).
-6. Получатель: push (FCM) или новое сообщение в `snapshots()`.
+3. Документ `chats/{chatId}`: обновлены `lastMessage`, `lastMessageAt` (тот же клиентский batch).
+4. У получателя вырос `members/{peerUid}.unreadCount`.
+5. Получатель: новое сообщение в `snapshots()` (in-app); background FCM — не MVP.
 
-Если шаг 2 есть, а 4 нет — функция не задеплоена, упала или rules/путь триггера не совпадают.
+Если шаг 2 есть, а 3–4 нет — batch неполный, `PERMISSION_DENIED` в rules или ошибка в DataSource.
 
-### 9.2. Регистрация по телефону
+### 9.2. Регистрация (Email/Password)
 
-1. **Authentication → Users** — новый пользователь, Phone.
-2. Firestore: `users/{uid}`, `userSettings/{uid}`.
-3. Лог `createUserSettings` / `onUserCreated`, если настройки создаёт функция.
+1. **Authentication → Users** — новый пользователь, Email.
+2. Firestore: `users/{uid}`, `userSettings/{uid}` — оба с клиента после User Information.
 
 Как реализовать этот поток в коде (слои, DataSource, guard): [firebase-registration.md](./firebase-registration.md).
 
@@ -356,8 +356,8 @@ Flutter указывает на эмулятор через `useFirestoreEmulato
 ### 9.4. Входящий звонок
 
 1. `calls/{id}` со статусом `ringing`.
-2. Лог `onCallCreated`.
-3. На устройстве получателя — data-push FCM.
+2. На MVP: оба online → in-app / local notification по документу `calls`.
+3. После фазы 9: лог `onCallCreated` + data-push FCM.
 
 ---
 
@@ -366,14 +366,15 @@ Flutter указывает на эмулятор через `useFirestoreEmulato
 | Этап | Чем пользоваться |
 | --- | --- |
 | MVP, отладка чатов и auth | Firestore Data + Auth Users + RTDB Data |
-| `lastMessage` / `unreadCount` / FCM | Functions Logs |
+| `lastMessage` / `unreadCount` (MVP) | Firestore Data + логи DataSource / `PERMISSION_DENIED` |
+| CF / background FCM (фаза 9) | Functions Logs |
 | Экраны в реальном времени | `snapshots()` / `onValue` в DataSource |
 | Локальная разработка без квоты | Emulator UI (`localhost:4000`) |
-| Воронки продукта (фаза 7) | Analytics + DebugView |
+| Воронки продукта | Analytics + DebugView |
 | Падения | Crashlytics |
 | «Кто изменил документ» | Audit Logs (редко) |
 
-Не подключайте Analytics, чтобы понять, почему не создался документ. Сначала Console Data и логи функции.
+Не подключайте Analytics, чтобы понять, почему не создался документ. Сначала Console Data (и rules).
 
 ---
 
@@ -382,24 +383,24 @@ Flutter указывает на эмулятор через `useFirestoreEmulato
 | Симптом | Что проверить |
 | --- | --- |
 | В приложении сообщение есть, в Console нет | Другой Firebase project; смотрите `firebase_options.dart` |
-| Документ в `messages` есть, `lastMessage` пустой | Functions Logs; деплой; путь триггера `chats/{chatId}/messages/{messageId}` |
-| `PERMISSION_DENIED` | [firestore.rules](./firebase-setup.md); пользователь авторизован |
+| Документ в `messages` есть, `lastMessage` пустой | Клиентский batch; rules на `chats` update (`lastMessage`); смотрите ошибку в DataSource |
+| `PERMISSION_DENIED` | [firestore.rules](./firebase-setup.md#83-правила-безопасности); пользователь авторизован; участник ли чата |
 | `snapshots()` молчит | Индекс; `arrayContains` + `orderBy`; rules на read |
 | Analytics пустой в Events | Задержка часов; для проверки — DebugView |
 | DebugView пустой | Не включён debug на устройстве (`adb setprop` / `-FIRDebugEnabled`) |
-| Functions Logs пустые | Функция не задеплоена; Spark plan без Blaze; событие не попало в путь триггера |
+| Functions Logs пустые | На MVP ожидаемо (CF нет); после фазы 9 — деплой / Blaze / путь триггера |
 | RTDB не меняется | Rules `/status`, `/typing`; клиент пишет не тот путь |
 
 ---
 
 ## Связанные документы
 
-- [firebase-setup.md](./firebase-setup.md) — Auth, Firestore, Functions, чеклист проверки
+- [firebase-setup.md](./firebase-setup.md) — Auth, Firestore, клиентские агрегаты, опционально Functions
 - [firebase-registration.md](./firebase-registration.md) — реализация регистрации
-- [firebase-database.md](./firebase-database.md) — коллекции, триггеры Functions
+- [firebase-database.md](./firebase-database.md) — коллекции; CF — backlog §10
 - [firebase-flutter-connect.md](./firebase-flutter-connect.md) — инициализация SDK
 - [architecture_echat.md](./architecture_echat.md) — DataSource, стримы, без Firebase в UI
-- [roadmap.md](./roadmap.md) — Analytics / Crashlytics в фазе 7
+- [roadmap.md](./roadmap.md) — фазы 1–3 (клиент), фаза 9 (CF)
 
 Официально:
 

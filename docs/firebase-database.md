@@ -5,8 +5,9 @@
 
 > **Настройка.** Пошаговое подключение Firebase к проекту: [firebase-setup.md](./firebase-setup.md).  
 > **Flutter.** Подключение SDK к приложению: [firebase-flutter-connect.md](./firebase-flutter-connect.md).  
-> **События.** Как смотреть записи, логи Functions и Analytics: [firebase-events.md](./firebase-events.md).  
-> **Архитектура и план:** [architecture.md](./architecture.md) · [roadmap.md](./roadmap.md).
+> **События.** Как смотреть записи в Firestore / Auth / RTDB и (опционально) Functions: [firebase-events.md](./firebase-events.md).  
+> **Архитектура и план:** [architecture.md](./architecture.md) · [roadmap.md](./roadmap.md).  
+> **MVP.** Агрегаты (`userSettings`, `lastMessage`, `unreadCount`) и in-app уведомления пишет **клиент**; Cloud Functions / Blaze — backlog ([roadmap.md](./roadmap.md) фаза 9).
 
 > **Источник.** Схема сверена с файлом Figma [`node-id=21-122`](https://www.figma.com/design/Do69JP5vfRzBNw3OO2jRHH/Chatting-App-UI-Kit-Design-_-E-Chat-_-Figma--Community-?node-id=21-122) (канвас **🌷 Design**): **89 экранов Light Mode** + **89 экранов Dark Mode**. В макете **нет** отдельной вкладки Contacts и **нет** Stories — контакты через «Add Friend», звонки из экрана чата.
 
@@ -20,10 +21,12 @@
 | **Cloud Firestore** | Пользователи, чаты, сообщения, звонки, контакты, уведомления, настройки |
 | **Realtime Database** | Online/lastSeen и индикатор «печатает» (экран `(Ver 2) Chats _ Conversation _ Typing`) |
 | **Cloud Storage** | Аватары, медиа чатов, голосовые записи, документы, кастомные фоны |
-| **Cloud Messaging (FCM)** | Push: сообщения, входящие звонки, разрешение Notification |
-| **Cloud Functions** | lastMessage, unreadCount, Protected Chat, скрытие чатов, fan-out уведомлений |
+| **Cloud Messaging (FCM)** | Push: сообщения, входящие звонки (background — после Blaze / CF, фаза 9) |
+| **Cloud Functions** | Опционально после MVP: перенос агрегатов на сервер, FCM fan-out, Protected Chat |
 
 Firestore выбран как основная БД: документы хорошо ложатся на экраны списка чатов, профиля и истории звонков. Realtime Database — только для эфемерных сигналов (presence/typing), чтобы не жечь лимиты Firestore.
+
+На MVP клиент в одной `WriteBatch` / transaction после отправки обновляет `chats.lastMessage` / `lastMessageAt` и инкрементирует `members/{peer}.unreadCount`; при прочтении сбрасывает свой `unreadCount`. Ограничение — полями в security rules + проверками в DataSource.
 
 ---
 
@@ -281,7 +284,7 @@ Add Friend, Add Function _ Add Friend _ Searching, Invite Friends.
 | `isProtected` | `boolean` | Protected Chat (шифрование; флаг на уровне чата) |
 | `memberCount` | `number` | Кол-во участников (группа; UI «3 members») |
 
-`lastMessage` (денормализация для списка чатов без чтения подколлекции):
+`lastMessage` (денормализация для списка чатов без чтения подколлекции). На MVP пишет **клиент-отправитель** в том же batch, что и `messages/{id}`:
 
 | Поле | Тип | Описание |
 | --- | --- | --- |
@@ -303,7 +306,7 @@ Add Friend, Add Function _ Add Friend _ Searching, Invite Friends.
 | `joinedAt` | `timestamp` | Вступил |
 | `leftAt` | `timestamp \| null` | Вышел |
 | `isActive` | `boolean` | Сейчас в чате |
-| `unreadCount` | `number` | Бейдж (5, 12, 1…) на списке Chats |
+| `unreadCount` | `number` | Бейдж (5, 12, 1…) на списке Chats; на MVP: +1 пишет отправитель чужому member, сброс — владелец при mark-as-read |
 | `lastReadMessageId` | `string \| null` | Курсор прочтения |
 | `lastReadAt` | `timestamp \| null` | Когда прочитал |
 | `isPinned` | `boolean` | Закреплён |
@@ -527,7 +530,7 @@ calls.where('participantIds', arrayContains: me)
 
 ### 5.9. `notifications/{notificationId}`
 
-Экран Notifications (in-app список). Push идёт отдельно через FCM.
+Экран Notifications (in-app список). На MVP коллекция опциональна: можно обойтись подпиской на сообщения / local notifications; если пишете документы — create только себе (`userId == auth.uid`). Background FCM fan-out — фаза 9.
 
 | Поле | Тип | Описание |
 | --- | --- | --- |
@@ -630,22 +633,24 @@ chatBackgrounds/{userId}/{chatId}/{fileName}
 5. Update сообщения — только автор и только `text` / `isEdited`; delete for everyone — автор или admin группы.
 6. `calls` — участник из `participantIds`.
 7. `blocks` — create/delete только `blockerId == auth.uid`.
-8. Запретить клиенту менять `unreadCount`, `lastMessage` напрямую — Cloud Functions.
+8. **MVP (клиентские агрегаты):** участник чата может обновлять `chats.lastMessage` / `lastMessageAt` (и обычно `updatedAt`) при отправке; участник может инкрементировать `members/{peerId}.unreadCount` и сбрасывать **свой** `unreadCount` при прочтении; `notifications` — create только с `userId == auth.uid` (или коллекция не используется на MVP — только in-app). После переноса на CF (фаза 9) эти поля снова закрыть для клиента.
 
 ---
 
-## 10. Cloud Functions (рекомендуемые)
+## 10. Cloud Functions (backlog, после MVP)
+
+На MVP **не** обязательны. Когда понадобятся Blaze и серверные гарантии ([roadmap.md](./roadmap.md) фаза 9):
 
 | Триггер | Действие |
 | --- | --- |
-| `messages` onCreate | Обновить `chats.lastMessage`, `lastMessageAt`; инкремент `members.*.unreadCount`; FCM всем кроме отправителя и muted |
+| `messages` onCreate | Обновить `chats.lastMessage`, `lastMessageAt`; инкремент `members.*.unreadCount`; FCM всем кроме отправителя и muted (вместо клиентского batch) |
 | `messages` onCreate | Проверить `blocks`, не доставить сообщение |
 | `messages` onUpdate (readBy) | Выставить `status: read` |
 | `calls` onCreate (`ringing`) | FCM data-push «входящий звонок» |
-| `users` onCreate | Создать `userSettings`, `eChatPublicId`, searchTokens |
+| `users` / Auth onCreate | Создать `userSettings`, `eChatPublicId`, searchTokens (вместо клиентского create) |
 | `Auth` user delete | Каскадная очистка профиля и устройств |
 
-Как проверить, что триггер сработал: [firebase-events.md §3](./firebase-events.md#3-логи-cloud-functions) и сценарий «отправка сообщения» в [§9](./firebase-events.md#9-сценарии-e-chat).
+Как проверить триггеры после деплоя: [firebase-events.md §3](./firebase-events.md#3-логи-cloud-functions-после-mvp). На MVP отладка агрегатов — через Firestore Data ([§9](./firebase-events.md#9-сценарии-e-chat)).
 
 ---
 
@@ -666,7 +671,7 @@ userChats/{userId}/items/{chatId}
   unreadCount, isPinned, isMuted, isArchived, isDeleted
 ```
 
-Пишет только Cloud Function при каждом сообщении. Клиент Home читает одну коллекцию без join. Имеет смысл вводить после MVP.
+Пишет сервер (Cloud Function) при каждом сообщении. Клиент Home читает одну коллекцию без join. Имеет смысл вводить после MVP / при росте инбокса.
 
 ---
 
