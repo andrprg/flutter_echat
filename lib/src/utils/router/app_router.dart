@@ -7,32 +7,18 @@ import 'package:flutter_echat/src/features/groups/presentation/shell/groups_shel
 import 'package:flutter_echat/src/features/more/presentation/more/more_screen.dart';
 import 'package:flutter_echat/src/features/profile/presentation/edit_profile/edit_profile_screen.dart';
 import 'package:flutter_echat/src/features/profile/presentation/profile/profile_screen.dart';
+import 'package:flutter_echat/src/utils/router/app_routes.dart';
 import 'package:flutter_echat/src/utils/router/nav_shell.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+export 'package:flutter_echat/src/utils/router/app_routes.dart';
+
 part 'app_router.g.dart';
 
-/// Конфиг go_router (заготовка).
+/// Конфиг [GoRouter]: дерево маршрутов и (позже) auth guards.
 ///
-/// После добавления пакета `go_router`:
-/// — `MaterialApp.router` в `src/app.dart`;
-/// — `GoRouter` + `StatefulShellRoute` здесь;
-/// — SMART shell (`nav_shell.dart`) рядом.
-
-enum AppRoute {
-  login, // /login
-  register, // /register
-  profile, // /profile
-  profileEdit, // /profile/edit
-  chats, // /chats
-  chatThread, // /chats/:id
-  groups, // /groups
-  groupThread, // /groups/:id
-  groupInfo, // /groups/:id/info
-  createGroup, // /groups/create
-  more, // /more
-}
+/// Имена маршрутов — [AppRoute] в `app_routes.dart`.
 
 @Riverpod(keepAlive: true)
 class AppRouter extends _$AppRouter {

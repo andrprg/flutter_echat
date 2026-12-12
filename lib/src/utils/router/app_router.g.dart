@@ -8,11 +8,20 @@ part of 'app_router.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Конфиг [GoRouter]: дерево маршрутов и (позже) auth guards.
+///
+/// Имена маршрутов — [AppRoute] в `app_routes.dart`.
 
 @ProviderFor(AppRouter)
 final appRouterProvider = AppRouterProvider._();
 
+/// Конфиг [GoRouter]: дерево маршрутов и (позже) auth guards.
+///
+/// Имена маршрутов — [AppRoute] в `app_routes.dart`.
 final class AppRouterProvider extends $NotifierProvider<AppRouter, GoRouter> {
+  /// Конфиг [GoRouter]: дерево маршрутов и (позже) auth guards.
+  ///
+  /// Имена маршрутов — [AppRoute] в `app_routes.dart`.
   AppRouterProvider._()
     : super(
         from: null,
@@ -41,6 +50,10 @@ final class AppRouterProvider extends $NotifierProvider<AppRouter, GoRouter> {
 }
 
 String _$appRouterHash() => r'9c68050c646068593bb5788e8821ae31575ffe11';
+
+/// Конфиг [GoRouter]: дерево маршрутов и (позже) auth guards.
+///
+/// Имена маршрутов — [AppRoute] в `app_routes.dart`.
 
 abstract class _$AppRouter extends $Notifier<GoRouter> {
   GoRouter build();
