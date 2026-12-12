@@ -20,7 +20,7 @@
 2. [Слои](#2-слои)
 3. [Умный / глупый компонент](#3-умный--глупый-компонент)
 4. [Адаптивный UI (phone / tablet / desktop)](#4-адаптивный-ui-phone--tablet--desktop) ([роутинг](#410-как-должен-работать-роутинг-go_router), [bottom bar](#49-как-подключается-bottom-navigation-bar), [NavShell](#411-navshell))
-5. [Структура каталогов](#5-структура-каталогов)
+5. [Структура каталогов](#5-структура-каталогов) ([onboarding](#51-onboarding-phone-и-wide))
 6. [Riverpod 3](#6-riverpod-3)
 7. [Freezed](#7-freezed)
 8. [fpdart](#8-fpdart)
@@ -458,6 +458,7 @@ Smart-экраны **не** читают пороги из `MediaQuery` напр
 
 - Domain, Data, Notifiers, Failure — **форм-фактор-агностичны**.
 - Мелкие формы, модалки — часто один layout с `ConstrainedBox` / `maxWidth` на desktop.
+- **Introduce** — две композиции, не три: phone full-bleed и wide (tablet = desktop) с `MaxWidthBox` 440. Выбор в `IntroduceScreen`, один controller. Loading — одна композиция, меняется размер знака. См. [§5.1](#51-onboarding-phone-и-wide).
 - Тема, локализация, design tokens — общие; меняются spacing / density / max content width.
 
 ### 4.5. Платформы
@@ -1439,7 +1440,7 @@ lib/
     │   │   ├── t_logo.dart                 # DUMB: TLogo — SVG знак / полный
     │   │   └── t_error_banner_widget.dart  # DUMB: TErrorBannerWidget — баннер ошибки
     │   └── layouts/                 # DUMB: общие layout-обёртки (не feature-specific)
-    │       ├── max_width_box.dart   # MaxWidthBox — формы auth/profile/more на desktop
+    │       ├── max_width_box.dart   # MaxWidthBox — introduce 440, auth 480, profile/more 720
     │       ├── two_pane.dart        # TwoPane — master–detail (chats/groups, tablet+)
     │       └── three_pane.dart      # ThreePane — list | thread | info (desktop)
     │
@@ -1478,16 +1479,16 @@ lib/
         │   │   │   └── onboarding_local_datasource.dart  # SharedPreferences
         │   │   └── repositories/
         │   │       └── onboarding_repository_impl.dart
-        │   └── presentation/
-        │       ├── loading/                     # Figma Loading _ Start|Middle|Done
-        │       │   ├── loading_screen.dart      # SMART: watch controller, go после Done
-        │       │   ├── loading_view.dart        # DUMB: phase + version; TLogo
-        │       │   ├── loading_controller.dart  # фазы Start→Middle→Done + read flag
+        │   └── presentation/                    # без папок phone/tablet/desktop — см. §5.1
+        │       ├── loading/                     # одна композиция; phone и wide — разный размер знака
+        │       │   ├── loading_screen.dart      # SMART: breakpoint → markSize; go после Done
+        │       │   ├── loading_view.dart        # DUMB: phase + version + markSize; TLogo
+        │       │   ├── loading_controller.dart  # фазы Start→Middle→Done + read flag; без breakpoint
         │       │   └── loading_state.dart
-        │       └── introduce/                   # Figma Introduce Step 1–4 (после Loading)
-        │           ├── introduce_screen.dart    # SMART: пишет onboardingSeen → /login
-        │           ├── introduce_view.dart      # DUMB: PageView шагов
-        │           ├── introduce_controller.dart
+        │       └── introduce/                   # phone: full-bleed; tablet = desktop: колонка 440
+        │           ├── introduce_screen.dart    # SMART: phone | wide; onboardingSeen → /login
+        │           ├── introduce_view.dart      # DUMB: PageView; prop IntroduceLayout
+        │           ├── introduce_controller.dart  # один Notifier на все ширины
         │           └── introduce_state.dart
         │
         ├── chats/
@@ -1609,6 +1610,31 @@ lib/
 | `shared/layouts/` | `MaxWidthBox`, `TwoPane`, `ThreePane` | общие split / max-width обёртки |
 
 Master–detail list+thread на wide по-прежнему собирает `ChatsShellScreen` через `TwoPane` / `ThreePane` (§4.3).
+
+### 5.1. Onboarding: phone и wide
+
+Макеты [design_kimi](./design_kimi/README.md) (#7e Loading, #8 Introduce): у Introduce **две** композиции, не три. Tablet (`600…1023`) и desktop (`≥1024`) совпадают. Папок `phone/` / `tablet/` / `desktop/` нет. Domain, data и controller от ширины не зависят.
+
+| Экран | Phone (`<600`) | Wide (tablet и desktop) | Где выбор |
+| --- | --- | --- | --- |
+| Loading | full-bleed; знак **88**, на Done — **40** | та же композиция по центру; знак **120**, на Done — **48** | `LoadingScreen` передаёт `markSize` в один `LoadingView` |
+| Introduce | full-bleed: арт (scale 0.85), волна primary-container, «Начать», точки, «Пропустить» / «Далее» | колонка `MaxWidthBox` max **440** (`TSizes.maxOnboardingWidth`): арт scale 1, точки, «Пропустить» + pill «Далее» | `IntroduceScreen`: `phone` против `tablet \|\| desktop` |
+
+`IntroduceView` принимает prop `IntroduceLayout` (`phone` / `wide`) и не читает `AppBreakpoint`. `LoadingView` тоже один: фаза, версия и размер знака приходят props.
+
+```dart
+// introduce_screen.dart — SMART
+final breakpoint = ref.watch(appBreakpointProvider);
+final layout = breakpoint == AppBreakpoint.phone
+    ? IntroduceLayout.phone
+    : IntroduceLayout.wide;
+final view = IntroduceView(layout: layout, /* state + callbacks */);
+return layout == IntroduceLayout.wide
+    ? MaxWidthBox(maxWidth: TSizes.maxOnboardingWidth, child: view)
+    : view;
+```
+
+`IntroduceController` хранит шаг и завершение онбординга. Переход `/introduce` → `/login` после записи `onboardingSeen` делает smart, одинаково на phone и wide.
 
 **Назначение `src/utils/`:**
 
@@ -2239,7 +2265,7 @@ if (banner != null)
 
 | Feature | Presentation (smart → dumb) | Domain | Data sources |
 | --- | --- | --- | --- |
-| `onboarding` | Introduce, Loading | — | SharedPreferences |
+| `onboarding` | Loading (одна композиция, разный размер знака); Introduce (phone full-bleed / wide max 440, tablet = desktop) | OnboardingRepository | SharedPreferences |
 | `auth` | Login, Register, User Info | AuthRepository | Firebase Auth, Firestore `users` |
 | `security` | PIN, Face/Touch ID | — | secure_storage (local) |
 | `chats` | `ChatsShellScreen` + `chat_list` / `chat_thread` (dumb рядом на tablet/desktop) | ChatRepository, Message | Firestore, RTDB typing |

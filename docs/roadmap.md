@@ -157,14 +157,17 @@ Splash при холодном старте (Figma: **Loading _ Start**, **Loadi
   - Loading **не** пишет `onboardingSeen` — выставляет Introduce (Skip / Get started) или уже выставлен с прошлых запусков
   - после **Done**: `onboardingSeen == false` → `/introduce`; `true` → `/login` (далее redirect 2.7: сессия / профиль → `/chats` или profile setup)
 - [ ] **Маршрут** — `AppRoute.loading` → `/loading` в `app_router.dart`; cold start всегда проходит Loading (короткий branded gate), затем ветвление по флагу
-- [ ] **Wide** — та же dumb-view; при необходимости центрировать содержимое (`MaxWidthBox` / constrained column), без отдельного «desktop Loading»
+- [ ] **Wide** — та же `LoadingView`; smart передаёт размер знака (phone 88 / Done 40, wide 120 / Done 48). Отдельного desktop Loading нет. Tablet и desktop совпадают
 - [ ] **Ограничения** — без Firebase на этом экране; без bottom bar / rail; минимальная длительность анимации Start→Done (чтобы Done не мелькал), но не блокировать UI на долгий I/O
 
 #### Introduce (после Loading)
 
-- [ ] **Introduce Step 1–4** — PageView (Group Chatting, Video/Voice, Encryption, Cross-Platform)
+Две композиции по [design_kimi](./design_kimi/README.md) #8. Tablet и desktop — одна (wide). Отдельных view «для tablet/desktop» нет. См. [architecture_echat.md §5.1](./architecture_echat.md#51-onboarding-phone-и-wide).
+
+- [ ] **Introduce Step 1–4** — один `IntroduceView` (PageView: групповые чаты, видео/голос, шифрование, кросс-платформа). Prop `IntroduceLayout`: `phone` (full-bleed, волна, «Начать» / «Пропустить» / «Далее», арт scale 0.85) и `wide` (арт scale 1, «Пропустить» + pill «Далее»)
+- [ ] **Выбор раскладки** — в `IntroduceScreen` по `appBreakpointProvider`: `phone` против `tablet || desktop`. Wide оборачивается в `MaxWidthBox(maxWidth: TSizes.maxOnboardingWidth)` (440). View breakpoint не читает
 - [ ] Кнопки Skip / Next / Get started → записать `SharedPreferences.onboardingSeen = true` → `/login`
-- [ ] На desktop: ограничить ширину карусели; сохранить те же dumb-страницы
+- [ ] Один `IntroduceController` на все ширины
 - [ ] После завершения → Login
 
 ### 2.2. Feature `auth` — domain & data

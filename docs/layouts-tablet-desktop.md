@@ -18,7 +18,7 @@
 | Tablet | 600 … 1023 | **768×1024** (portrait), **1024×768** (landscape → desktop) |
 | Desktop | ≥ 1024 | **1440×900** |
 
-**Tablet landscape (1024×768).** Ширина 1024 уже за порогом desktop (`≥1024`), поэтому chrome — sidebar 240 (при нехватке места схлопывается в rail 72, см. §3). Композиция: **TwoPane** master 300 + detail 484. **ThreePane недоступен**: 240+320+320=880 не оставляет места переписке — инфо-панель открывается overlay 480, как на portrait. Звонки — центрированная панель 420×min(780, H−80). Auth — split (brand ≤40% + форма 440). Макеты: [design_kimi](./design_kimi/README.md) (форм-фактор «Tablet L»).
+**Tablet landscape (1024×768).** Ширина 1024 уже за порогом desktop (`≥1024`), поэтому chrome — sidebar 240 (при нехватке места схлопывается в rail 72, см. §3). Композиция: **TwoPane** master 300 + detail 484. **ThreePane недоступен**: 240+320+320=880 не оставляет места переписке — инфо-панель открывается overlay 480, как на portrait. Звонки — центрированная панель 420×min(780, H−80). Auth — split (brand ≤40% + форма 440). Introduce на этой ширине остаётся центрированной колонкой 440, как на tablet portrait (§5.4). Макеты: [design_kimi](./design_kimi/README.md) (форм-фактор «Tablet L»).
 
 Light и Dark — те же `ColorScheme` / семантические алиасы, что в Figma и `TColors`. Новые hex не вводить.
 
@@ -138,6 +138,7 @@ Empty detail (`/chats` без `:id`): иллюстрация + «Select a chat»
 | Горизонтальный padding списка | 16 | **16** (master), thread **24** |
 | `TMessageInput` max width | full | full в колонке |
 | Auth / Profile content | full | `MaxWidthBox` **480–560** по центру |
+| Introduce | full-bleed | `MaxWidthBox` **440** (`TSizes.maxOnboardingWidth`); tablet = desktop |
 | Desktop max single-column | — | `TSizes.maxContentWidth` **720** |
 
 ---
@@ -164,19 +165,28 @@ Empty detail (`/chats` без `:id`): иллюстрация + «Select a chat»
 Одна колонка: rail/sidebar + `MaxWidthBox` с контентом phone-экрана (карточки настроек, `TSettingsTile`, `TToggle`).  
 Не растягивать tiles на всю ширину desktop.
 
-### 5.3. Auth / Onboarding
+### 5.3. Auth
 
 | | Tablet | Desktop |
 | --- | --- | --- |
-| Layout | Центрированная карточка max **480** на фоне surface | Split опционально: слева brand/gradient + logo (≤40%), справа форма max **440** |
+| Layout | Центрированная карточка max **480** на фоне surface | Split: слева brand/gradient + logo (≤40%), справа форма max **440** |
 | Клавиатуры из Figma | Не показывать системные mock-keyboards | То же — нативный input |
 | Verification / PIN | Те же `TCodeInput` / `TPinDots` | То же в карточке |
 
-### 5.4. Модалки и sheets
+### 5.4. Onboarding (Loading / Introduce)
+
+Вне shell. Tablet и desktop для этих экранов **совпадают** — отдельной desktop-композиции нет. См. [architecture_echat.md §5.1](./architecture_echat.md#51-onboarding-phone-и-wide).
+
+| | Phone | Tablet и desktop |
+| --- | --- | --- |
+| Loading | full-bleed; знак 88 (Done — 40) | та же композиция по центру; знак 120 (Done — 48) |
+| Introduce | full-bleed: арт, волна, «Начать» / «Пропустить» / «Далее» | центрированная колонка max **440** (`TSizes.maxOnboardingWidth`) |
+
+### 5.5. Модалки и sheets
 
 Phone bottom sheet → на wide: **centered dialog** (radius 16, shadow2), max width 480, те же внутренние компоненты (`TAddMenuPopup`, overlays).
 
-### 5.5. Звонки (по Figma: Call / Calling / Video Calling)
+### 5.6. Звонки (по Figma: Call / Calling / Video Calling)
 
 | Экран Figma | Содержимое | Tablet | Desktop |
 | --- | --- | --- | --- |
@@ -218,5 +228,6 @@ Phone bottom sheet → на wide: **centered dialog** (radius 16, shadow2), max 
 | Shell chrome | `utils/router/nav_shell.dart` + `TNavigationRail` |
 | Chats wide | `ChatsShellScreen` (§4.3 architecture) |
 | Ширины колонок | `TSizes.railWidth`, `sidebarWidth`, `masterPaneWidth`, `infoPaneWidth` |
+| Introduce wide | `MaxWidthBox` + `TSizes.maxOnboardingWidth` (440); выбор в `IntroduceScreen` |
 
 Не создавать папки `tablet/` / `desktop/` с копиями фич или подпапки `layouts/` для каждого экрана — используйте параметризацию dumb-компонентов и глобальные композиции (например, `TwoPane`).

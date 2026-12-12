@@ -204,7 +204,7 @@
 | Chrome | `nav_shell.dart`: `TBottomNavBar` → `TNavigationRail` / sidebar |
 | Two / Three pane | `shared/layouts/two_pane.dart`, `three_pane.dart` |
 | Ширины колонок | `TSizes.railWidth` (72), `sidebarWidth` (240), `masterPaneWidth` (300/320), `infoPaneWidth` (320) |
-| Одноколоночные экраны | `MaxWidthBox` 560 / `TSizes.maxContentWidth` |
+| Одноколоночные экраны | profile/more: `MaxWidthBox` / `TSizes.maxContentWidth`; Introduce wide: `TSizes.maxOnboardingWidth` (440), tablet = desktop |
 | Диалоги | phone bottom sheet → `showDialog` max 480 на wide |
 | Toast ошибки | `SnackBar` + `TSnackBarTheme` (`scaffoldMessenger`); текст — `Failure.displayMessage` |
 | Звонки | full-frame overlay (tablet) / centered dialog 420×780 (desktop) |
