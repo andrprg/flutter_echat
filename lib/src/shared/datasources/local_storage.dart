@@ -162,3 +162,4 @@ class LocalStorage<T extends Object> {
   /// При ошибке [SharedPreferences.remove] — [LocalStorageError.io] → [Failure].
   TaskEither<Failure, Unit> clear() => _clearCorrupt();
 }
+
