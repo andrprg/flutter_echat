@@ -20,6 +20,11 @@ abstract final class TSizes {
   /// Максимальная ширина формы auth / модалок на wide.
   static const double maxFormWidth = 480;
 
+  /// Колонка Introduce на tablet и desktop (макет design_kimi, max 440).
+  ///
+  /// Phone — full-bleed, эту ширину не использует. Tablet и desktop совпадают.
+  static const double maxOnboardingWidth = 440;
+
   /// NavigationRail (tablet) — только иконки.
   static const double railWidth = 72;
 

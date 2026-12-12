@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 /// На ширине меньше [maxWidth] занимает всю доступную ширину родителя.
 ///
 /// Типичные значения [maxWidth]:
+/// — [TSizes.maxOnboardingWidth] (440) — Introduce на tablet / desktop;
 /// — [TSizes.maxFormWidth] (480) — формы входа / регистрации;
 /// — [TSizes.maxContentWidth] (720) — profile / more (по умолчанию).
 class MaxWidthBox extends StatelessWidget {
