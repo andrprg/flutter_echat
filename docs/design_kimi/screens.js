@@ -3,7 +3,7 @@
    Каждый экран — функция render(ff), ff = 'phone' | 'tablet' | 'tabletL' | 'desktop'.
    Тема применяется через data-theme на .frame (см. tokens.css).
    Тексты UI — на английском (язык оригинального Figma-кита);
-   форма авторизации — на русском (целевая локаль приложения).
+   авторизация и онбординг — на русском (целевая локаль приложения).
    ========================================================================== */
 
 /* ---------------------------------------------------------------- Иконки */
@@ -560,18 +560,91 @@ function screenAuthRegister(ff, loading = false) {
   return authWideShell(registerForm({ loading }), ff);
 }
 
-/** 8. Onboarding — центрированная композиция 440 */
-function screenOnboarding(ff) {
-  return `<section class="onb">
-    <div class="art">
-      <div class="logo-badge grad-light-blue" style="width:104px;height:104px;border-radius:30px">${ic('group', 48)}</div>
-      <div class="logo-badge grad-blue" style="position:absolute;top:26px;right:30px;width:44px;height:44px;border-radius:14px">${ic('chat', 20)}</div>
-      <div class="logo-badge grad-blue" style="position:absolute;bottom:34px;left:24px;width:36px;height:36px;border-radius:12px">${ic('smile', 16)}</div>
+/** 7e. Loading / Splash — Figma «Loading _ Start / _ Middle / _ Done».
+    phase: 'start' | 'middle' | 'done'
+    Phone и wide — одна full-bleed композиция (вне shell); без progress bar. */
+function screenLoading(ff, phase = 'start') {
+  if (phase === 'done') {
+    const markSize = ff === 'phone' ? 40 : 48;
+    return `<section class="splash splash-done">
+      <div class="brand-row">${logoMark(markSize)}<span class="brand-name">E-Chat</span></div>
+      <div class="hero">
+        <div class="splash-bubble">
+          <div class="slogan">Оставайтесь на связи<br/>Общайтесь в E-Chat</div>
+        </div>
+      </div>
+      <div class="version">Version 2.1.0</div>
+    </section>`;
+  }
+  const markSize = ff === 'phone' ? 88 : 120;
+  const phaseCls = phase === 'middle' ? 'is-middle' : 'is-start';
+  return `<section class="splash">
+    <div class="splash-mark ${phaseCls}">
+      <div class="mark-wrap">${logoMark(markSize)}</div>
     </div>
-    <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
-    <h2>Group Chatting</h2>
-    <p>Connect with multiple members in a group chat — share moments, files and calls in one place.</p>
-    <div class="row"><button class="skip">Skip</button><button class="btn-primary next">Next</button></div>
+  </section>`;
+}
+
+/** 8. Onboarding — 4 шага кита «Introduce _ Step 1–4».
+    Тексты — на русском (локаль приложения); арт — плейсхолдер из бейджей
+    (в ките — иллюстрации undraw, см. docs/E-Chat _ Figma) */
+const ONB_STEPS = [
+  { icon: 'group', floats: ['chat', 'smile'],
+    title: 'Групповые чаты',
+    text: 'Общайтесь сразу с несколькими участниками в групповом чате — делитесь моментами, файлами и звонками в одном месте.' },
+  { icon: 'video', floats: ['phone', 'mic'],
+    title: 'Видео- и голосовые звонки',
+    text: 'Мгновенно переходите от переписки к видео- и голосовым звонкам — без сторонних сервисов.' },
+  { icon: 'lock', floats: ['shield', 'chat'],
+    title: 'Шифрование сообщений',
+    text: 'Ваша переписка защищена: сообщения шифруются на всём пути от отправителя до получателя.' },
+  { icon: 'grid', floats: ['zap', 'checks'],
+    title: 'На любой платформе',
+    text: 'Ваши чаты всегда под рукой — на телефоне, планшете и компьютере.' },
+];
+
+/** Арт онбординга: круг primary-container, центральный бейдж шага и два парящих.
+    scale — масштаб композиции (1 — wide, 0.85 — phone) */
+function onbArt(step, scale = 1) {
+  const s = ONB_STEPS[step];
+  const px = v => `${Math.round(v * scale)}px`;
+  const sz = v => Math.round(v * scale);
+  return `<div class="art" style="width:${px(260)};height:${px(260)}">
+    <div class="logo-badge grad-light-blue" style="width:${px(104)};height:${px(104)};border-radius:${px(30)}">${ic(s.icon, sz(48))}</div>
+    <div class="logo-badge grad-blue" style="position:absolute;top:${px(26)};right:${px(30)};width:${px(44)};height:${px(44)};border-radius:${px(14)}">${ic(s.floats[0], sz(20))}</div>
+    <div class="logo-badge grad-blue" style="position:absolute;bottom:${px(34)};left:${px(24)};width:${px(36)};height:${px(36)};border-radius:${px(12)}">${ic(s.floats[1], sz(16))}</div>
+  </div>`;
+}
+
+/** Индикатор шагов онбординга (4 точки, активная — градиентная пилюля) */
+function onbDots(step) {
+  return `<div class="dots">${ONB_STEPS.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>`;
+}
+
+/** 8. Onboarding: phone — full-bleed макет кита (волна + «Начать»);
+    wide — центрированная композиция max 440. step = 0..3 */
+function screenOnboarding(ff, step = 0) {
+  const s = ONB_STEPS[step];
+  if (ff === 'phone') {
+    return `<section class="onb-phone">
+      <div class="onb-phone-top">
+        ${onbArt(step, 0.85)}
+        <h2>${s.title}</h2>
+        <p>${s.text}</p>
+      </div>
+      <div class="onb-phone-bottom">
+        <button class="btn-primary">Начать</button>
+        ${onbDots(step)}
+        <div class="row"><button class="skip">Пропустить</button><button class="next-circle">Далее</button></div>
+      </div>
+    </section>`;
+  }
+  return `<section class="onb">
+    ${onbArt(step)}
+    ${onbDots(step)}
+    <h2>${s.title}</h2>
+    <p>${s.text}</p>
+    <div class="row"><button class="skip">Пропустить</button><button class="btn-primary next">Далее</button></div>
   </section>`;
 }
 
@@ -827,9 +900,27 @@ const SCREENS = [
   { id: 'auth-register-loading', group: 'Авторизация', title: 'Register · отправка формы', phone: true,
     note: 'После нажатия «Зарегистрироваться»: поля и Terms disabled, на кнопке спиннер (.btn-primary.loading)',
     render: ff => screenAuthRegister(ff, true) },
-  { id: 'auth-onboarding', group: 'Авторизация', title: 'Onboarding',
-    note: 'Центрированная композиция max 440 на обоих форм-факторах',
-    render: screenOnboarding },
+  { id: 'auth-loading-start', group: 'Авторизация', title: 'Loading · Start', phone: true,
+    note: 'Figma Loading _ Start · только знак логотипа (приглушённый) по центру · cold start · Flutter: TLogo.mark',
+    render: ff => screenLoading(ff, 'start') },
+  { id: 'auth-loading-middle', group: 'Авторизация', title: 'Loading · Middle', phone: true,
+    note: 'Figma Loading _ Middle · тот же знак в полную яркость бренда · анимация появления',
+    render: ff => screenLoading(ff, 'middle') },
+  { id: 'auth-loading-done', group: 'Авторизация', title: 'Loading · Done', phone: true,
+    note: 'Figma Loading _ Done · бренд + слоган «Оставайтесь на связи / Общайтесь в E-Chat» + Version · затем /introduce или /login',
+    render: ff => screenLoading(ff, 'done') },
+  { id: 'auth-onboarding', group: 'Авторизация', title: 'Onboarding', phone: true,
+    note: 'Шаг 1/4 · Phone: макет кита «Introduce» — волна + «Начать» · Wide: центрированная композиция max 440',
+    render: ff => screenOnboarding(ff, 0) },
+  { id: 'auth-onboarding-2', group: 'Авторизация', title: 'Onboarding · шаг 2', phone: true,
+    note: 'Шаг 2/4 · Видео- и голосовые звонки',
+    render: ff => screenOnboarding(ff, 1) },
+  { id: 'auth-onboarding-3', group: 'Авторизация', title: 'Onboarding · шаг 3', phone: true,
+    note: 'Шаг 3/4 · Шифрование сообщений',
+    render: ff => screenOnboarding(ff, 2) },
+  { id: 'auth-onboarding-4', group: 'Авторизация', title: 'Onboarding · шаг 4', phone: true,
+    note: 'Шаг 4/4 · На любой платформе',
+    render: ff => screenOnboarding(ff, 3) },
   { id: 'modal-add-friend', group: 'Диалоги', title: 'Add Friend',
     note: 'Bottom sheet телефона → centered dialog 480, radius 16, shadow2',
     render: screenAddFriend },

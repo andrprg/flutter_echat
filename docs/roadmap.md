@@ -139,9 +139,31 @@
 
 ### 2.1. Feature `onboarding`
 
-- [ ] **Loading** (_Start, _Middle, _Done) — smart screen + dumb views; `SharedPreferences.onboardingSeen`
+#### Loading (_Start / _Middle / _Done)
+
+Splash при холодном старте (Figma: **Loading _ Start**, **Loading _ Middle**, **Loading _ Done**). Вне shell (`nav_shell`); `initialLocation` роутера — `/loading` (пока auth guard 2.7 не перехватит иначе).
+
+- [ ] **UI по макету** — макеты [design_kimi](./design_kimi/README.md) #7e / Figma `Loading _ Start|Middle|Done` (без progress bar):
+  - **Start** — только `TLogo.mark` по центру, приглушённая яркость
+  - **Middle** — тот же знак в полную яркость бренда (анимация появления)
+  - **Done** — знак + «E-Chat», крупный контур-пузырь со слоганом «Оставайтесь на связи / Общайтесь в E-Chat», снизу `Version …` (из `pubspec` / константы)
+- [ ] **Smart / dumb** — подпапка `presentation/loading/`:
+  - `LoadingScreen` (smart) — `ref.watch` контроллера, выбор layout, навигация после Done
+  - `LoadingView` (dumb) — props: фаза (`start` / `middle` / `done`) / версия; без Riverpod / prefs / router
+  - `LoadingController` + `LoadingState` — один Notifier на все ширины; анимация фаз Start→Middle→Done (таймер / `AnimationController` через smart или контроллер)
+  - Shared: переиспользовать `TLogo`; слоган/пузырь — в dumb LoadingView (или тонкий `TSplashBubble`, если вынесете в shared)
+- [ ] **`SharedPreferences.onboardingSeen`** — локальный флаг (не Firebase; см. [firebase-database.md §12](./firebase-database.md)):
+  - при старте Loading **читает** флаг (через тонкий local datasource / prefs-провайдер в `data/`, не из UI)
+  - Loading **не** пишет `onboardingSeen` — выставляет Introduce (Skip / Get started) или уже выставлен с прошлых запусков
+  - после **Done**: `onboardingSeen == false` → `/introduce`; `true` → `/login` (далее redirect 2.7: сессия / профиль → `/chats` или profile setup)
+- [ ] **Маршрут** — `AppRoute.loading` → `/loading` в `app_router.dart`; cold start всегда проходит Loading (короткий branded gate), затем ветвление по флагу
+- [ ] **Wide** — та же dumb-view; при необходимости центрировать содержимое (`MaxWidthBox` / constrained column), без отдельного «desktop Loading»
+- [ ] **Ограничения** — без Firebase на этом экране; без bottom bar / rail; минимальная длительность анимации Start→Done (чтобы Done не мелькал), но не блокировать UI на долгий I/O
+
+#### Introduce (после Loading)
+
 - [ ] **Introduce Step 1–4** — PageView (Group Chatting, Video/Voice, Encryption, Cross-Platform)
-- [ ] Кнопки Skip / Next / Get started
+- [ ] Кнопки Skip / Next / Get started → записать `SharedPreferences.onboardingSeen = true` → `/login`
 - [ ] На desktop: ограничить ширину карусели; сохранить те же dumb-страницы
 - [ ] После завершения → Login
 
