@@ -1,0 +1,30 @@
+---
+description: Структура тестов зеркалит lib/src (пути и слои)
+globs:
+  - "**/test/**/*.dart"
+  - "**/*_test.dart"
+alwaysApply: false
+---
+
+# Структура тестов
+
+При написании тестов **повторять структуру приложения**: путь под `test/` зеркалит путь под `lib/`.
+
+| Исходник | Тест |
+| --- | --- |
+| `lib/src/features/chat/data/...` | `test/src/features/chat/data/...` |
+| `lib/src/shared/widgets/t_button.dart` | `test/src/shared/widgets/t_button_test.dart` |
+| `lib/src/utils/router/app_router.dart` | `test/src/utils/router/app_router_test.dart` |
+
+## DO
+
+- Каталоги `features/`, `shared/`, `utils/` и слои `domain` / `data` / `presentation` — те же, что в `lib/src/`
+- Имя файла: `{исходник}_test.dart` рядом с зеркальным путём
+- Один тестируемый модуль → один зеркальный тестовый файл (или папка с тем же префиксом)
+
+## DON'T
+
+- Складывать все тесты в плоский `test/` без зеркала путей
+- Группировать только по типу (`test/unit/`, `test/widget/`) вместо feature/слоя
+- Класть тест фичи в чужой feature-каталог
+---
