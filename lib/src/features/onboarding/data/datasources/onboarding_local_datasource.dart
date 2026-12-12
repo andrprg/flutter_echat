@@ -1,5 +1,6 @@
 import 'package:flutter_echat/src/shared/datasources/local_storage.dart';
 import 'package:flutter_echat/src/utils/exceptions/failures.dart';
+import 'package:flutter_echat/src/utils/logging/logger.dart';
 import 'package:flutter_echat/src/utils/providers/shared_preferences_provider.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -15,19 +16,27 @@ class OnboardingLocalDataSource {
 
   /// Читает флаг онбординга.
   ///
-  /// `false`, если ключа нет, значение `false` или чтение упало
-  /// (I/O / битый JSON) — soft cold start: снова Introduce.
+  /// Возвращает `false`, если ключа нет, значение `false` или чтение
+  /// сломалось (ошибка prefs / битые данные). Ошибку наверх не отдаём —
+  /// считаем, что онбординг ещё не видели, и идём на Introduce (soft-fail).
+  /// Сама ошибка уже в логах [LocalStorage]; здесь пишем предупреждение.
   Future<bool> isOnboardingSeen() async {
     final result = await _localStorage.load().run();
     return result.fold(
-      (_) => false,
+      (failure) {
+        logger.w(
+          'OnboardingLocalDataSource.isOnboardingSeen: soft-fail → false '
+          '(${failure.displayMessage})',
+        );
+        return false;
+      },
       (option) => option.match(() => false, (seen) => seen),
     );
   }
 
   /// Пишет `true` после завершения Introduce (Skip / Get started).
   ///
-  /// Ошибку записи не глотает — [Left] обрабатывает IntroduceController.
+  /// Ошибку записи не скрываем — её обработает IntroduceController.
   TaskEither<Failure, Unit> setOnboardingSeen() => _localStorage.save(true);
 }
 
