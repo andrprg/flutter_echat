@@ -204,7 +204,7 @@ return TaskEither.tryCatch(
 TaskEither.tryCatch(
   () => _remote.getChat(id),
   (e, stack) => e is FirebaseException
-      ? Failure.firestore(e.code)
+      ? Failure.database(e.code)
       : Failure.unexpected(e),
 );
 
@@ -234,7 +234,7 @@ Future<Either<Failure, Unit>> sendMessage({
   return TaskEither.tryCatch(
     () => _remote.sendMessage(chatId: chatId, text: text),
     (e, _) => e is FirebaseException
-        ? Failure.firestore(e.code)
+        ? Failure.database(e.code)
         : Failure.unexpected(e),
   ).map((_) => unit).run();
 }
@@ -267,7 +267,7 @@ Future<Either<Failure, Chat>> createGroup({
           memberIds: [...memberIds, uid],
         ),
         (e, _) => e is FirebaseException
-            ? Failure.firestore(e.code)
+            ? Failure.database(e.code)
             : Failure.unexpected(e),
       ),
     );

@@ -19,8 +19,8 @@ sealed class Failure with _$Failure {
   /// Ошибка аутентификации (Login / Register).
   const factory Failure.auth(AuthFailureReason reason) = AuthFailure;
 
-  /// Ошибка Firestore / БД.
-  const factory Failure.firestore(String code) = FirestoreFailure;
+  /// Ошибка базы данных.
+  const factory Failure.database(String code) = DatabaseFailure;
 
   /// Сущность не найдена.
   const factory Failure.notFound() = NotFoundFailure;
@@ -33,7 +33,7 @@ sealed class Failure with _$Failure {
         NetworkFailure(:final message) =>
           message ?? 'Нет подключения к сети',
         AuthFailure(:final reason) => reason.message,
-        FirestoreFailure(:final code) => 'Ошибка базы данных: $code',
+        DatabaseFailure(:final code) => 'Ошибка базы данных: $code',
         NotFoundFailure() => 'Запрошенные данные не найдены',
         UnexpectedFailure() => 'Что-то пошло не так, попробуйте позже',
       };

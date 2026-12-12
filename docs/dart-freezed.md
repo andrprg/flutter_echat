@@ -245,14 +245,14 @@ sealed class Failure with _$Failure {
 
   const factory Failure.network([String? message]) = NetworkFailure;
   const factory Failure.auth(AuthFailureReason reason) = AuthFailure;
-  const factory Failure.firestore(String code) = FirestoreFailure;
+  const factory Failure.database(String code) = DatabaseFailure;
   const factory Failure.notFound() = NotFoundFailure;
   const factory Failure.unexpected(Object error) = UnexpectedFailure;
 
   String get displayMessage => switch (this) {
         NetworkFailure(:final message) => message ?? 'Нет сети',
         AuthFailure(:final reason) => reason.message,
-        FirestoreFailure(:final code) => 'Ошибка базы: $code',
+        DatabaseFailure(:final code) => 'Ошибка базы: $code',
         NotFoundFailure() => 'Не найдено',
         UnexpectedFailure() => 'Что-то пошло не так',
       };
@@ -290,7 +290,7 @@ factory Result.error(Object error) = ResultError; // свой ResultError extend
 final text = switch (failure) {
   NetworkFailure(:final message) => message ?? 'offline',
   AuthFailure(:final reason) => reason.message,
-  FirestoreFailure(:final code) => code,
+  DatabaseFailure(:final code) => code,
   NotFoundFailure() => '404',
   UnexpectedFailure(:final error) => '$error',
 };

@@ -335,7 +335,7 @@ class Model2 with Timestamped {}
 String message(Failure f) => switch (f) {
       NetworkFailure(:final message) => message ?? 'Нет сети',
       AuthFailure(:final reason) => reason.message,
-      FirestoreFailure(:final code) => 'Ошибка базы: $code',
+      DatabaseFailure(:final code) => 'Ошибка базы: $code',
       NotFoundFailure() => 'Не найдено',
       UnexpectedFailure() => 'Что-то пошло не так',
     };
@@ -409,7 +409,7 @@ sealed class Failure with _$Failure {
 
   const factory Failure.network([String? message]) = NetworkFailure;
   const factory Failure.auth(AuthFailureReason reason) = AuthFailure;
-  const factory Failure.firestore(String code) = FirestoreFailure;
+  const factory Failure.database(String code) = DatabaseFailure;
   const factory Failure.notFound() = NotFoundFailure;
   const factory Failure.unexpected(Object error) = UnexpectedFailure;
 

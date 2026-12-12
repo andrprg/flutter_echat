@@ -56,13 +56,13 @@ extension FailurePatterns on Failure {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( NetworkFailure value)?  network,TResult Function( AuthFailure value)?  auth,TResult Function( FirestoreFailure value)?  firestore,TResult Function( NotFoundFailure value)?  notFound,TResult Function( UnexpectedFailure value)?  unexpected,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( NetworkFailure value)?  network,TResult Function( AuthFailure value)?  auth,TResult Function( DatabaseFailure value)?  database,TResult Function( NotFoundFailure value)?  notFound,TResult Function( UnexpectedFailure value)?  unexpected,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case NetworkFailure() when network != null:
 return network(_that);case AuthFailure() when auth != null:
-return auth(_that);case FirestoreFailure() when firestore != null:
-return firestore(_that);case NotFoundFailure() when notFound != null:
+return auth(_that);case DatabaseFailure() when database != null:
+return database(_that);case NotFoundFailure() when notFound != null:
 return notFound(_that);case UnexpectedFailure() when unexpected != null:
 return unexpected(_that);case _:
   return orElse();
@@ -82,13 +82,13 @@ return unexpected(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( NetworkFailure value)  network,required TResult Function( AuthFailure value)  auth,required TResult Function( FirestoreFailure value)  firestore,required TResult Function( NotFoundFailure value)  notFound,required TResult Function( UnexpectedFailure value)  unexpected,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( NetworkFailure value)  network,required TResult Function( AuthFailure value)  auth,required TResult Function( DatabaseFailure value)  database,required TResult Function( NotFoundFailure value)  notFound,required TResult Function( UnexpectedFailure value)  unexpected,}){
 final _that = this;
 switch (_that) {
 case NetworkFailure():
 return network(_that);case AuthFailure():
-return auth(_that);case FirestoreFailure():
-return firestore(_that);case NotFoundFailure():
+return auth(_that);case DatabaseFailure():
+return database(_that);case NotFoundFailure():
 return notFound(_that);case UnexpectedFailure():
 return unexpected(_that);}
 }
@@ -104,13 +104,13 @@ return unexpected(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( NetworkFailure value)?  network,TResult? Function( AuthFailure value)?  auth,TResult? Function( FirestoreFailure value)?  firestore,TResult? Function( NotFoundFailure value)?  notFound,TResult? Function( UnexpectedFailure value)?  unexpected,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( NetworkFailure value)?  network,TResult? Function( AuthFailure value)?  auth,TResult? Function( DatabaseFailure value)?  database,TResult? Function( NotFoundFailure value)?  notFound,TResult? Function( UnexpectedFailure value)?  unexpected,}){
 final _that = this;
 switch (_that) {
 case NetworkFailure() when network != null:
 return network(_that);case AuthFailure() when auth != null:
-return auth(_that);case FirestoreFailure() when firestore != null:
-return firestore(_that);case NotFoundFailure() when notFound != null:
+return auth(_that);case DatabaseFailure() when database != null:
+return database(_that);case NotFoundFailure() when notFound != null:
 return notFound(_that);case UnexpectedFailure() when unexpected != null:
 return unexpected(_that);case _:
   return null;
@@ -129,12 +129,12 @@ return unexpected(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String? message)?  network,TResult Function( AuthFailureReason reason)?  auth,TResult Function( String code)?  firestore,TResult Function()?  notFound,TResult Function( Object error)?  unexpected,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String? message)?  network,TResult Function( AuthFailureReason reason)?  auth,TResult Function( String code)?  database,TResult Function()?  notFound,TResult Function( Object error)?  unexpected,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case NetworkFailure() when network != null:
 return network(_that.message);case AuthFailure() when auth != null:
-return auth(_that.reason);case FirestoreFailure() when firestore != null:
-return firestore(_that.code);case NotFoundFailure() when notFound != null:
+return auth(_that.reason);case DatabaseFailure() when database != null:
+return database(_that.code);case NotFoundFailure() when notFound != null:
 return notFound();case UnexpectedFailure() when unexpected != null:
 return unexpected(_that.error);case _:
   return orElse();
@@ -154,12 +154,12 @@ return unexpected(_that.error);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String? message)  network,required TResult Function( AuthFailureReason reason)  auth,required TResult Function( String code)  firestore,required TResult Function()  notFound,required TResult Function( Object error)  unexpected,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String? message)  network,required TResult Function( AuthFailureReason reason)  auth,required TResult Function( String code)  database,required TResult Function()  notFound,required TResult Function( Object error)  unexpected,}) {final _that = this;
 switch (_that) {
 case NetworkFailure():
 return network(_that.message);case AuthFailure():
-return auth(_that.reason);case FirestoreFailure():
-return firestore(_that.code);case NotFoundFailure():
+return auth(_that.reason);case DatabaseFailure():
+return database(_that.code);case NotFoundFailure():
 return notFound();case UnexpectedFailure():
 return unexpected(_that.error);}
 }
@@ -175,12 +175,12 @@ return unexpected(_that.error);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String? message)?  network,TResult? Function( AuthFailureReason reason)?  auth,TResult? Function( String code)?  firestore,TResult? Function()?  notFound,TResult? Function( Object error)?  unexpected,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String? message)?  network,TResult? Function( AuthFailureReason reason)?  auth,TResult? Function( String code)?  database,TResult? Function()?  notFound,TResult? Function( Object error)?  unexpected,}) {final _that = this;
 switch (_that) {
 case NetworkFailure() when network != null:
 return network(_that.message);case AuthFailure() when auth != null:
-return auth(_that.reason);case FirestoreFailure() when firestore != null:
-return firestore(_that.code);case NotFoundFailure() when notFound != null:
+return auth(_that.reason);case DatabaseFailure() when database != null:
+return database(_that.code);case NotFoundFailure() when notFound != null:
 return notFound();case UnexpectedFailure() when unexpected != null:
 return unexpected(_that.error);case _:
   return null;
@@ -329,8 +329,8 @@ as AuthFailureReason,
 /// @nodoc
 
 
-class FirestoreFailure extends Failure {
-  const FirestoreFailure(this.code): super._();
+class DatabaseFailure extends Failure {
+  const DatabaseFailure(this.code): super._();
   
 
  final  String code;
@@ -339,13 +339,13 @@ class FirestoreFailure extends Failure {
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$FirestoreFailureCopyWith<FirestoreFailure> get copyWith => _$FirestoreFailureCopyWithImpl<FirestoreFailure>(this, _$identity);
+$DatabaseFailureCopyWith<DatabaseFailure> get copyWith => _$DatabaseFailureCopyWithImpl<DatabaseFailure>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is FirestoreFailure&&(identical(other.code, code) || other.code == code));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is DatabaseFailure&&(identical(other.code, code) || other.code == code));
 }
 
 
@@ -356,15 +356,15 @@ int get hashCode {
 
 @override
 String toString() {
-    return 'Failure.firestore(code: $code)';
+    return 'Failure.database(code: $code)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $FirestoreFailureCopyWith<$Res> implements $FailureCopyWith<$Res> {
-  factory $FirestoreFailureCopyWith(FirestoreFailure value, $Res Function(FirestoreFailure) _then) = _$FirestoreFailureCopyWithImpl;
+abstract mixin class $DatabaseFailureCopyWith<$Res> implements $FailureCopyWith<$Res> {
+  factory $DatabaseFailureCopyWith(DatabaseFailure value, $Res Function(DatabaseFailure) _then) = _$DatabaseFailureCopyWithImpl;
 @useResult
 $Res call({
  String code
@@ -375,17 +375,17 @@ $Res call({
 
 }
 /// @nodoc
-class _$FirestoreFailureCopyWithImpl<$Res>
-    implements $FirestoreFailureCopyWith<$Res> {
-  _$FirestoreFailureCopyWithImpl(this._self, this._then);
+class _$DatabaseFailureCopyWithImpl<$Res>
+    implements $DatabaseFailureCopyWith<$Res> {
+  _$DatabaseFailureCopyWithImpl(this._self, this._then);
 
-  final FirestoreFailure _self;
-  final $Res Function(FirestoreFailure) _then;
+  final DatabaseFailure _self;
+  final $Res Function(DatabaseFailure) _then;
 
 /// Create a copy of Failure
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? code = null,}) {
-  return _then(FirestoreFailure(
+  return _then(DatabaseFailure(
 null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
 as String,
   ));

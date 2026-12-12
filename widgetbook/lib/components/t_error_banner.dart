@@ -108,7 +108,7 @@ class _ErrorBannerPreviewState extends State<_ErrorBannerPreview> {
 enum _FailureKnob {
   network,
   auth,
-  firestore,
+  database,
   notFound,
   unexpected,
 }
@@ -118,7 +118,7 @@ Failure _failureFromKnob(_FailureKnob? knob) {
     _FailureKnob.network => const Failure.network(),
     _FailureKnob.auth =>
       const Failure.auth(AuthFailureReason.wrongPassword),
-    _FailureKnob.firestore => const Failure.firestore('permission-denied'),
+    _FailureKnob.database => const Failure.database('permission-denied'),
     _FailureKnob.notFound => const Failure.notFound(),
     _FailureKnob.unexpected => const Failure.unexpected('demo'),
   };

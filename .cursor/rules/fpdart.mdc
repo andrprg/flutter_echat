@@ -37,7 +37,7 @@ alwaysApply: false
 // ✅ один шаг
 return TaskEither.tryCatch(
   () => _remote.sendMessage(...),
-  (e, _) => e is FirebaseException ? Failure.firestore(e.code) : Failure.unexpected(e),
+  (e, _) => e is FirebaseException ? Failure.database(e.code) : Failure.unexpected(e),
 ).map((_) => unit).run();
 
 // ✅ 2+ шага

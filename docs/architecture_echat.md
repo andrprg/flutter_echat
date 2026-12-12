@@ -1469,6 +1469,27 @@ lib/
         │           ├── register_controller.dart
         │           └── register_state.dart
         │
+        ├── onboarding/                          # вне nav_shell: Loading → Introduce (SharedPreferences)
+        │   ├── domain/
+        │   │   └── repositories/
+        │   │       └── onboarding_repository.dart   # isOnboardingSeen / setOnboardingSeen
+        │   ├── data/
+        │   │   ├── datasources/
+        │   │   │   └── onboarding_local_datasource.dart  # SharedPreferences
+        │   │   └── repositories/
+        │   │       └── onboarding_repository_impl.dart
+        │   └── presentation/
+        │       ├── loading/                     # Figma Loading _ Start|Middle|Done
+        │       │   ├── loading_screen.dart      # SMART: watch controller, go после Done
+        │       │   ├── loading_view.dart        # DUMB: phase + version; TLogo
+        │       │   ├── loading_controller.dart  # фазы Start→Middle→Done + read flag
+        │       │   └── loading_state.dart
+        │       └── introduce/                   # Figma Introduce Step 1–4 (после Loading)
+        │           ├── introduce_screen.dart    # SMART: пишет onboardingSeen → /login
+        │           ├── introduce_view.dart      # DUMB: PageView шагов
+        │           ├── introduce_controller.dart
+        │           └── introduce_state.dart
+        │
         ├── chats/
         │   └── presentation/
         │       ├── shell/
@@ -1911,14 +1932,14 @@ sealed class Failure with _$Failure {
 
   const factory Failure.network([String? message]) = NetworkFailure;
   const factory Failure.auth(AuthFailureReason reason) = AuthFailure;
-  const factory Failure.firestore(String code) = FirestoreFailure;
+  const factory Failure.database(String code) = DatabaseFailure;
   const factory Failure.notFound() = NotFoundFailure;
   const factory Failure.unexpected(Object error) = UnexpectedFailure;
 
   String get displayMessage => switch (this) {
         NetworkFailure(:final message) => message ?? 'Нет сети',
         AuthFailure(:final reason) => reason.message,
-        FirestoreFailure(:final code) => 'Ошибка базы: $code',
+        DatabaseFailure(:final code) => 'Ошибка базы: $code',
         NotFoundFailure() => 'Не найдено',
         UnexpectedFailure() => 'Что-то пошло не так',
       };
@@ -1964,7 +1985,7 @@ Future<Either<Failure, Unit>> sendMessage({
   return TaskEither.tryCatch(
     () => _remote.sendMessage(chatId: chatId, text: text),
     (e, _) => e is FirebaseException
-        ? Failure.firestore(e.code)
+        ? Failure.database(e.code)
         : Failure.unexpected(e),
   ).map((_) => unit).run();
 }
@@ -1999,7 +2020,7 @@ Future<Either<Failure, Chat>> createGroup({
           memberIds: [...memberIds, uid],
         ),
         (e, _) => e is FirebaseException
-            ? Failure.firestore(e.code)
+            ? Failure.database(e.code)
             : Failure.unexpected(e),
       ),
     );
@@ -2108,7 +2129,7 @@ sealed class Failure with _$Failure {
 
   const factory Failure.network([String? message]) = NetworkFailure;
   const factory Failure.auth(AuthFailureReason reason) = AuthFailure;
-  const factory Failure.firestore(String code) = FirestoreFailure;
+  const factory Failure.database(String code) = DatabaseFailure;
   const factory Failure.notFound() = NotFoundFailure;
   const factory Failure.unexpected(Object error) = UnexpectedFailure;
 
@@ -2116,7 +2137,7 @@ sealed class Failure with _$Failure {
   String get displayMessage => switch (this) {
         NetworkFailure(:final message) => message ?? 'Нет подключения к сети',
         AuthFailure(:final reason) => reason.message,
-        FirestoreFailure(:final code) => 'Ошибка базы данных: $code',
+        DatabaseFailure(:final code) => 'Ошибка базы данных: $code',
         NotFoundFailure() => 'Запрошенные данные не найдены',
         UnexpectedFailure() => 'Что-то пошло не так, попробуйте позже',
       };
@@ -2138,7 +2159,7 @@ sealed class Failure with _$Failure {
 try {
   await firebase.collection('chats').doc(id).set(data);
 } on FirebaseException catch (e) {
-  throw Failure.firestore(e.code); 
+  throw Failure.database(e.code); 
 } catch (e) {
   throw Failure.unexpected(e);
 }
