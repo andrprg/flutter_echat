@@ -110,7 +110,7 @@ void main() {
 
       loaded.fold(
         (failure) => fail('load: $failure'),
-        (option) => expect(option, Option<_Stored>.of(data)),
+        (option) => expect(option, const Option<_Stored>.of(data)),
       );
       expect(prefs.getString(_key), isNotNull);
     });
@@ -319,13 +319,13 @@ LocalStorageError _takeError<T>(Either<Failure, T> either) {
 
 void _expectDecode<T>(Either<Failure, T> either) {
   _takeError(either).when(
-    invalidType: (_, __, ___) => fail('ожидался decode'),
+    invalidType: (_, _, _) => fail('ожидался decode'),
     decode: (key, cause) {
       expect(key, _key);
       expect(cause, isA<FormatException>());
     },
     io: (_) => fail('ожидался decode'),
-    convert: (_, __) => fail('ожидался decode'),
+    convert: (_, _) => fail('ожидался decode'),
   );
 }
 
@@ -336,16 +336,16 @@ void _expectInvalidType<T>(Either<Failure, T> either, {required Type actual}) {
       expect(expected, Map);
       expect(actualType, actual);
     },
-    decode: (_, __) => fail('ожидался invalidType'),
+    decode: (_, _) => fail('ожидался invalidType'),
     io: (_) => fail('ожидался invalidType'),
-    convert: (_, __) => fail('ожидался invalidType'),
+    convert: (_, _) => fail('ожидался invalidType'),
   );
 }
 
 void _expectConvert<T>(Either<Failure, T> either) {
   _takeError(either).when(
-    invalidType: (_, __, ___) => fail('ожидался convert'),
-    decode: (_, __) => fail('ожидался convert'),
+    invalidType: (_, _, _) => fail('ожидался convert'),
+    decode: (_, _) => fail('ожидался convert'),
     io: (_) => fail('ожидался convert'),
     convert: (key, cause) {
       expect(key, _key);
@@ -357,9 +357,9 @@ void _expectConvert<T>(Either<Failure, T> either) {
 
 void _expectIo<T>(Either<Failure, T> either, Matcher cause) {
   _takeError(either).when(
-    invalidType: (_, __, ___) => fail('ожидался io'),
-    decode: (_, __) => fail('ожидался io'),
+    invalidType: (_, _, _) => fail('ожидался io'),
+    decode: (_, _) => fail('ожидался io'),
     io: (error) => expect(error, cause),
-    convert: (_, __) => fail('ожидался io'),
+    convert: (_, _) => fail('ожидался io'),
   );
 }

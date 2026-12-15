@@ -19,7 +19,7 @@ Future<void> main() async {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPreferences),
       ],
-      child: EChatApp(),
+      child: const EChatApp(),
     ),
   );
 }
