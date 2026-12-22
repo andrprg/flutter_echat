@@ -716,17 +716,13 @@ body {
   filter: grayscale(.4) drop-shadow(0 8px 20px rgba(0, 0, 0, .2));
 }
 
-/* Done — шапка бренда, слоган в контуре пузыря, версия снизу */
+/* Done — полный логотип (logo_echat), слоган в контуре пузыря, версия снизу */
 .splash-done {
   flex: 1; display: flex; flex-direction: column; align-items: center;
   width: 100%; padding: 56px 32px 40px; text-align: center;
 }
 .splash-done .brand-row {
-  display: flex; align-items: center; gap: 12px; flex: none;
-}
-.splash-done .brand-name {
-  font-size: 28px; font-weight: 700; font-style: italic;
-  letter-spacing: .2px; color: var(--primary);
+  display: flex; align-items: center; justify-content: center; flex: none;
 }
 .splash-done .hero {
   flex: 1; display: grid; place-items: center; width: 100%; min-height: 0;
@@ -781,11 +777,6 @@ body {
 .frame.tabletL .splash-bubble .slogan,
 .frame.desktop .splash-bubble .slogan {
   font-size: 28px;
-}
-.frame.tablet .splash-done .brand-name,
-.frame.tabletL .splash-done .brand-name,
-.frame.desktop .splash-done .brand-name {
-  font-size: 32px;
 }
 
 /* Онбординг */

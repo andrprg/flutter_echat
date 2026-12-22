@@ -458,7 +458,7 @@ Smart-экраны **не** читают пороги из `MediaQuery` напр
 
 - Domain, Data, Notifiers, Failure — **форм-фактор-агностичны**.
 - Мелкие формы, модалки — часто один layout с `ConstrainedBox` / `maxWidth` на desktop.
-- **Introduce** — две композиции, не три: phone full-bleed и wide (tablet = desktop) с `MaxWidthBox` 440. Выбор в `IntroduceScreen`, один controller. Loading — одна композиция, меняется размер знака. См. [§5.1](#51-onboarding-phone-и-wide).
+- **Introduce** — две композиции, не три: phone full-bleed и wide (tablet = desktop) с `MaxWidthBox` 440. Выбор в `IntroduceScreen`, один controller. Loading — одна композиция: Start/Middle — размер знака, Done — высота `TLogo.full`. См. [§5.1](#51-onboarding-phone-и-wide).
 - Тема, локализация, design tokens — общие; меняются spacing / density / max content width.
 
 ### 4.5. Платформы
@@ -1481,8 +1481,8 @@ lib/
         │   │       └── onboarding_repository_impl.dart
         │   └── presentation/                    # без папок phone/tablet/desktop — см. §5.1
         │       ├── loading/                     # одна композиция; phone и wide — разный размер знака
-        │       │   ├── loading_screen.dart      # SMART: breakpoint → markSize; go после Done
-        │       │   ├── loading_view.dart        # DUMB: phase + version + markSize; TLogo
+        │       │   ├── loading_screen.dart      # SMART: breakpoint → размеры логотипа; go после Done
+        │       │   ├── loading_view.dart        # DUMB: phase + version + logoSize; TLogo.mark / .full
         │       │   ├── loading_controller.dart  # фазы Start→Middle→Done + read flag; без breakpoint
         │       │   └── loading_state.dart
         │       └── introduce/                   # phone: full-bleed; tablet = desktop: колонка 440
@@ -1617,10 +1617,10 @@ Master–detail list+thread на wide по-прежнему собирает `Ch
 
 | Экран | Phone (`<600`) | Wide (tablet и desktop) | Где выбор |
 | --- | --- | --- | --- |
-| Loading | full-bleed; знак **88**, на Done — **40** | та же композиция по центру; знак **120**, на Done — **48** | `LoadingScreen` передаёт `markSize` в один `LoadingView` |
+| Loading | full-bleed; Start/Middle — `TLogo.mark` **88**; Done — `TLogo.full` высота **40** | та же композиция; Start/Middle — mark **120**; Done — full высота **48** | `LoadingScreen` передаёт размер логотипа в один `LoadingView` |
 | Introduce | full-bleed: арт (scale 0.85), волна primary-container, «Начать», точки, «Пропустить» / «Далее» | колонка `MaxWidthBox` max **440** (`TSizes.maxOnboardingWidth`): арт scale 1, точки, «Пропустить» + pill «Далее» | `IntroduceScreen`: `phone` против `tablet \|\| desktop` |
 
-`IntroduceView` принимает prop `IntroduceLayout` (`phone` / `wide`) и не читает `AppBreakpoint`. `LoadingView` тоже один: фаза, версия и размер знака приходят props.
+`IntroduceView` принимает prop `IntroduceLayout` (`phone` / `wide`) и не читает `AppBreakpoint`. `LoadingView` тоже один: фаза, версия и размер логотипа (`mark` на Start/Middle, `full` на Done) приходят props.
 
 ```dart
 // introduce_screen.dart — SMART
@@ -2265,7 +2265,7 @@ if (banner != null)
 
 | Feature | Presentation (smart → dumb) | Domain | Data sources |
 | --- | --- | --- | --- |
-| `onboarding` | Loading (одна композиция, разный размер знака); Introduce (phone full-bleed / wide max 440, tablet = desktop) | OnboardingRepository | SharedPreferences |
+| `onboarding` | Loading (одна композиция: mark 88/120 → full h 40/48); Introduce (phone full-bleed / wide max 440, tablet = desktop) | OnboardingRepository | SharedPreferences |
 | `auth` | Login, Register, User Info | AuthRepository | Firebase Auth, Firestore `users` |
 | `security` | PIN, Face/Touch ID | — | secure_storage (local) |
 | `chats` | `ChatsShellScreen` + `chat_list` / `chat_thread` (dumb рядом на tablet/desktop) | ChatRepository, Message | Firestore, RTDB typing |

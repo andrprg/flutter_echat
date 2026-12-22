@@ -50,7 +50,7 @@
 | Chats | одна колонка | **TwoPane**: master 300 + detail flex | **TwoPane**: master 300 + detail 484 | **TwoPane**: master 320 + detail flex; **ThreePane**: + info 320 |
 | Info pane | push-экран | overlay 480 | overlay 480 (три колонки не влезают: 240+320+320=880) | третья колонка 320 |
 | Profile / More | full width | контент в `MaxWidthBox` 560 по центру | то же | то же |
-| Loading | **full-bleed** splash: знак → слоган + версия | та же композиция по центру | то же | то же |
+| Loading | **full-bleed** splash: знак → `TLogo.full` + слоган + версия | та же композиция по центру | то же | то же |
 | Auth | **full width**, волнистый хедер кита (email + пароль) | карточка **480** по центру | **split**: brand ≤40% + форма 440 | **split** |
 | Onboarding | **full-bleed** кит: арт + «волна» primary-container, «Начать» / «Пропустить» / «Далее» | центрированная композиция max **440** | то же | то же |
 | Sheets | bottom sheet | centered dialog **480**, radius 16, shadow2 | то же | то же |
@@ -81,6 +81,8 @@
 
 Типографика — Roboto: Headline L 32/Bold, Headline M 24/SemiBold, Title L 18/SemiBold, Body L 16, Body M 14, Label L 16/SemiBold. Базовые кегли на wide не увеличиваются.
 
+Импорт в Figma (переменные и текстовые стили, режимы Light / Dark): [figma/tokens.json](./figma/tokens.json). Как загрузить — [figma/README.md](./figma/README.md).
+
 ## 3. Карта экранов
 
 | # | Экран | Мобильный источник (Figma PNG) | Композиция |
@@ -96,7 +98,7 @@
 | 7b | Login · ошибка | — | то же; поля с `.input.error`, сверху toast «Неверный логин или пароль» (`Failure.displayMessage`) |
 | 7c | Register (имя + email + пароль + Terms) | `Sign Up _ Empty.png` / User Information (адаптация под email) | **Phone:** зеркало Login + pill «Зарегистрироваться» · wide: карточка / split как у Login |
 | 7d | Register · отправка формы | — | то же; поля и Terms disabled, спиннер на кнопке |
-| 7e | Loading · Start / Middle / Done | `Loading _ Start.png`, `… _ Middle.png`, `… _ Done.png` (+ Dark `*-1.png`) | **Full-bleed** вне shell: Start — приглушённый `TLogo.mark`; Middle — полная яркость; Done — бренд + слоган «Оставайтесь на связи / Общайтесь в E-Chat» + Version · wide: та же композиция по центру |
+| 7e | Loading · Start / Middle / Done | `Loading _ Start.png`, `… _ Middle.png`, `… _ Done.png` (+ Dark `*-1.png`) | **Full-bleed** вне shell: Start — приглушённый `TLogo.mark` (phone **88** / wide **120**); Middle — полная яркость; Done — `TLogo.full` (`logo_echat`, высота phone **40** / wide **48**) + слоган «Оставайтесь на связи / Общайтесь в E-Chat» + Version · tablet = desktop |
 | 8 | Onboarding, 4 шага | `Introduce _ Step 1.png` … `… Step 4.png` | **Phone:** full-bleed кит — арт + «волна», «Начать» / «Пропустить» / «Далее» · **wide:** центрированная композиция 440 · тексты RU |
 | 9 | Add Friend | `Add Function _ Add Friend.png` | bottom sheet → centered dialog 480 |
 | 10 | Входящий звонок | `Chats _ Call.png` | Tablet: full overlay · Desktop: панель 420×780 |
@@ -123,7 +125,7 @@
 | --- | --- | --- | --- |
 | Иконка outline 24×24 | `ic()` / `.ic` | все 12 экранов (~47 вызовов) | набор глифов `TAppIcons` (SVG-assets) |
 | Аватар: градиент, инициалы, online-dot | `av()` / `.av`, `.dot` | 10 экранов: chrome, tile, chat-bar, bubble (группы), info-pane, profile, more, add-friend, звонки, PiP | `TAvatar` (`t_avatar.dart`) |
-| Логотип: знак / знак + wordmark, версии под тему | `logoMark()`, `logoFull()` / `.logo-img` | rail, sidebar, auth (brand + форма), empty-detail | `TLogo` (`t_logo.dart`) |
+| Логотип: знак / знак + wordmark, версии под тему | `logoMark()`, `logoFull()` / `.logo-img` | rail, empty-detail (`mark`); sidebar, auth, **Loading · Done** (`full`) | `TLogo` (`t_logo.dart`) |
 | Бейдж счётчика (unread) | `.badge` (+ `.cnt` в media-tabs) | sidebar, тайл диалога, media-tabs | `TCountBadge` (`t_count_badge.dart`) |
 | Snackbar ошибки (floating, сверху) | `toast()` / `.toast`, `.toast-host` | Login · ошибка (phone + wide), галерея «Базовые» | `SnackBar` + `TSnackBarTheme` (`snack_bar_theme.dart`) |
 
@@ -218,5 +220,7 @@
 | `index.html` | Просмотрщик: список экранов, переключатели форм-фактора/темы, масштабирование |
 | `tokens.css` | Токены Light/Dark (зеркало `echat_colors.dart`) + стили компонентов (+ `.auth-phone`, `.toast`) |
 | `screens.js` | Рендер-функции экранов (в т.ч. Login/Register phone + Login · ошибка) + 5 галерей компонентов (§4) + реестр |
+| `figma/kimi.fig` | Документ Figma: цвета, тип, раскладки, компоненты, auth, звонки |
+| `figma/tokens.json` | Токены для Figma (Tokens Studio): цвет, тип, размеры, Light/Dark |
 
-Логотипы в макетах — файлы из [assets/logos/](../../assets/logos): `logo_echat_light/dark.svg` (знак + wordmark, 465×158) в сайдбаре и на экране авторизации, `logo_light/dark.svg` (знак, 174×158) в rail и empty-state. Версия под тему переключается классами `logo-l` / `logo-d` (см. `tokens.css`).
+Логотипы в макетах — файлы из [assets/logos/](../../assets/logos): `logo_echat_light/dark.svg` (знак + wordmark, 465×158) в сайдбаре, auth и **Loading · Done**; `logo_light/dark.svg` (знак, 174×158) в rail, empty-state и **Loading · Start/Middle**. Версия под тему переключается классами `logo-l` / `logo-d` (см. `tokens.css`).

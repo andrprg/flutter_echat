@@ -562,12 +562,14 @@ function screenAuthRegister(ff, loading = false) {
 
 /** 7e. Loading / Splash — Figma «Loading _ Start / _ Middle / _ Done».
     phase: 'start' | 'middle' | 'done'
-    Phone и wide — одна full-bleed композиция (вне shell); без progress bar. */
+    Phone и wide — одна full-bleed композиция (вне shell); без progress bar.
+    Start/Middle — logoMark (88 / 120); Done — logoFull / logo_echat (h 40 / 48). */
 function screenLoading(ff, phase = 'start') {
   if (phase === 'done') {
-    const markSize = ff === 'phone' ? 40 : 48;
+    // Полный логотип logo_echat (знак + wordmark), высота: phone 40 / wide 48
+    const logoH = ff === 'phone' ? 40 : 48;
     return `<section class="splash splash-done">
-      <div class="brand-row">${logoMark(markSize)}<span class="brand-name">E-Chat</span></div>
+      <div class="brand-row">${logoFull(logoH)}</div>
       <div class="hero">
         <div class="splash-bubble">
           <div class="slogan">Оставайтесь на связи<br/>Общайтесь в E-Chat</div>
@@ -907,7 +909,7 @@ const SCREENS = [
     note: 'Figma Loading _ Middle · тот же знак в полную яркость бренда · анимация появления',
     render: ff => screenLoading(ff, 'middle') },
   { id: 'auth-loading-done', group: 'Авторизация', title: 'Loading · Done', phone: true,
-    note: 'Figma Loading _ Done · бренд + слоган «Оставайтесь на связи / Общайтесь в E-Chat» + Version · затем /introduce или /login',
+    note: 'Figma Loading _ Done · TLogo.full (logo_echat, h phone 40 / wide 48) + слоган + Version · затем /introduce или /login',
     render: ff => screenLoading(ff, 'done') },
   { id: 'auth-onboarding', group: 'Авторизация', title: 'Onboarding', phone: true,
     note: 'Шаг 1/4 · Phone: макет кита «Introduce» — волна + «Начать» · Wide: центрированная композиция max 440',

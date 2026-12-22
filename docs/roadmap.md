@@ -12,7 +12,7 @@
 
 **Легенда:** `[ ]` — не начато · `[~]` — в работе · `[x]` — готово
 
-**Статус на 2026-12-09:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фаза 1.1–1.3 — Firebase подключён (Android / web / Windows); rules/indexes Firestore + RTDB задеплоены; Storage (Console / rules) отложен; 1.4 — core providers Auth/Firestore/RTDB + `FirestorePaths` готовы, остаётся `firebaseStorageProvider`. **MVP без Cloud Functions / Blaze** — агрегаты (`userSettings`, `lastMessage`, `unreadCount`) и in-app уведомления делает клиент; CF — опциональный backlog (фаза 9). Фаза 2 — документация + заглушки экранов. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
+**Статус на 2026-12-22:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фаза 1.1–1.3 — Firebase подключён (Android / web / Windows); rules/indexes Firestore + RTDB задеплоены; Storage (Console / rules) отложен. 1.4 — `firebaseAuthProvider`, `firestoreProvider`, `FirestorePaths` готовы; в `lib/` нет `firebaseDatabaseProvider` (пакет `firebase_database` в `pubspec` есть) и нет `firebaseStorageProvider`. **MVP без Cloud Functions / Blaze** — агрегаты (`userSettings`, `lastMessage`, `unreadCount`) и in-app уведомления делает клиент; CF — опциональный backlog (фаза 9). Фаза 2 — **Loading готов** (UI Start/Middle/Done, smart/dumb, чтение `onboardingSeen`, маршрут `/loading`, wide-размеры); Introduce — маршрут `/introduce` и заглушка экрана; запись флага есть в `OnboardingRepository`, Introduce её ещё не вызывает. Auth — заглушки login/register, пустые файлы domain/data. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
 
 ---
 
@@ -64,7 +64,7 @@
 - [x] Перенести цвета E-Chat из Figma (Blue `#1565C0`, Light Blue `#40C4FF`, …)
 - [x] Подключить шрифт **Roboto** (локальные ассеты `assets/fonts/`)
 
-- [~] Базовые **dumb**-компоненты: есть `TButtonWidget`, `TAvatarWidget`, nav chrome (`TBottomNavBar` / rail / sidebar), `TLogo`; отдельных `TTextField` / `TAppBar` как виджетов ещё нет (тема полей/AppBar — да)
+- [~] Базовые **dumb**-компоненты: есть `TButtonWidget`, `TAvatarWidget`, nav chrome (`TBottomNavBar` / rail / sidebar), `TLogo`, `TErrorView`, `TAsyncValueWidget`; отдельных `TTextField` / `TAppBar` как виджетов ещё нет (тема полей/AppBar — да)
 
 - [x] Тема Light / Dark (`TAppTheme` + `widget_themes` по макету)
 - [x] Density / spacing tokens с учётом desktop (`TSizes` pane widths, `maxContentWidth`) — [layouts-tablet-desktop.md](./layouts-tablet-desktop.md), [mockups](./mockups/echat-tablet-desktop.html), [coverage](./mockups/coverage-vs-figma.md)
@@ -123,7 +123,7 @@
 
 - [x] `@Riverpod(keepAlive)` — `firebaseAuthProvider`
 - [x] `@Riverpod(keepAlive)` — `firestoreProvider`
-- [x] `@Riverpod(keepAlive)` — `firebaseDatabaseProvider`
+- [ ] `@Riverpod(keepAlive)` — `firebaseDatabaseProvider` — в `pubspec` есть `firebase_database`, провайдера в `lib/src/utils/providers/` нет
 - [ ] `@Riverpod(keepAlive)` — `firebaseStorageProvider`
 - [x] `FirestorePaths` — константы коллекций ([firebase-database.md §4](./firebase-database.md))
 
@@ -143,40 +143,40 @@
 
 Splash при холодном старте (Figma: **Loading _ Start**, **Loading _ Middle**, **Loading _ Done**). Вне shell (`nav_shell`); `initialLocation` роутера — `/loading` (пока auth guard 2.7 не перехватит иначе).
 
-- [ ] **UI по макету** — макеты [design_kimi](./design_kimi/README.md) #7e / Figma `Loading _ Start|Middle|Done` (без progress bar):
-  - **Start** — только `TLogo.mark` по центру, приглушённая яркость
+- [x] **UI по макету** — макеты [design_kimi](./design_kimi/README.md) #7e / Figma `Loading _ Start|Middle|Done` (без progress bar):
+  - **Start** — только `TLogo.mark` по центру, приглушённая яркость (phone **88** / wide **120**)
   - **Middle** — тот же знак в полную яркость бренда (анимация появления)
-  - **Done** — знак + «E-Chat», крупный контур-пузырь со слоганом «Оставайтесь на связи / Общайтесь в E-Chat», снизу `Version …` (из `pubspec` / константы)
-- [ ] **Smart / dumb** — подпапка `presentation/loading/`:
-  - `LoadingScreen` (smart) — `ref.watch` контроллера, выбор layout, навигация после Done
-  - `LoadingView` (dumb) — props: фаза (`start` / `middle` / `done`) / версия; без Riverpod / prefs / router
-  - `LoadingController` + `LoadingState` — один Notifier на все ширины; анимация фаз Start→Middle→Done (таймер / `AnimationController` через smart или контроллер)
-  - Shared: переиспользовать `TLogo`; слоган/пузырь — в dumb LoadingView (или тонкий `TSplashBubble`, если вынесете в shared)
-- [ ] **`SharedPreferences.onboardingSeen`** — локальный флаг (не Firebase; см. [firebase-database.md §12](./firebase-database.md)):
-  - при старте Loading **читает** флаг (через тонкий local datasource / prefs-провайдер в `data/`, не из UI)
-  - Loading **не** пишет `onboardingSeen` — выставляет Introduce (Skip / Get started) или уже выставлен с прошлых запусков
+  - **Done** — `TLogo.full` (`logo_echat_light/dark.svg`; в коде ширина phone **118** / wide **141**, это высота **40** / **48** при пропорции SVG), крупный контур-пузырь со слоганом «Оставайтесь на связи / Общайтесь в E-Chat», снизу `Версия …` (`package_info_plus` / `versionProvider`)
+- [x] **Smart / dumb** — подпапка `presentation/loading/`:
+  - `LoadingScreen` (smart) — `ref.watch` контроллера, размер логотипа по breakpoint, навигация после Done
+  - `LoadingView` (dumb) — props: фаза (`start` / `middle` / `done`) / версия / размер логотипа; без Riverpod / prefs / router
+  - `LoadingController` + `LoadingState` — один Notifier на все ширины; таймлайн Start→Middle→Done (`LoadingTimings`)
+  - Shared: `TLogo.mark` (Start/Middle) и `TLogo.full` (Done); слоган/пузырь — SVG в dumb `LoadingView`
+- [x] **`SharedPreferences.onboardingSeen`** — локальный флаг (не Firebase; см. [firebase-database.md §12](./firebase-database.md)):
+  - при старте Loading **читает** флаг через `OnboardingRepository` → `OnboardingLocalDataSource` / `LocalStorage` (не из UI)
+  - Loading **не** пишет `onboardingSeen` — запись есть в `OnboardingRepository.setOnboardingSeen`, вызовет Introduce
   - после **Done**: `onboardingSeen == false` → `/introduce`; `true` → `/login` (далее redirect 2.7: сессия / профиль → `/chats` или profile setup)
-- [ ] **Маршрут** — `AppRoute.loading` → `/loading` в `app_router.dart`; cold start всегда проходит Loading (короткий branded gate), затем ветвление по флагу
-- [ ] **Wide** — та же `LoadingView`; smart передаёт размер знака (phone 88 / Done 40, wide 120 / Done 48). Отдельного desktop Loading нет. Tablet и desktop совпадают
-- [ ] **Ограничения** — без Firebase на этом экране; без bottom bar / rail; минимальная длительность анимации Start→Done (чтобы Done не мелькал), но не блокировать UI на долгий I/O
+- [x] **Маршрут** — `AppRoute.loading` → `/loading` в `app_router.dart`; `initialLocation` — `/loading`; cold start проходит Loading, затем ветвление по флагу
+- [x] **Wide** — та же `LoadingView`; smart передаёт размеры: Start/Middle — знак phone **88** / wide **120**; Done — `TLogo.full` ширина phone **118** / wide **141**. Отдельного desktop Loading нет. Tablet и desktop совпадают
+- [x] **Ограничения** — без Firebase на этом экране; без bottom bar / rail; минимальная длительность Start→Done (`LoadingTimings`); версия при сбое — `—`, флаг при сбое чтения — `false`
 
 #### Introduce (после Loading)
 
 Две композиции по [design_kimi](./design_kimi/README.md) #8. Tablet и desktop — одна (wide). Отдельных view «для tablet/desktop» нет. См. [architecture_echat.md §5.1](./architecture_echat.md#51-onboarding-phone-и-wide).
 
-- [ ] **Introduce Step 1–4** — один `IntroduceView` (PageView: групповые чаты, видео/голос, шифрование, кросс-платформа). Prop `IntroduceLayout`: `phone` (full-bleed, волна, «Начать» / «Пропустить» / «Далее», арт scale 0.85) и `wide` (арт scale 1, «Пропустить» + pill «Далее»)
+- [~] **Introduce Step 1–4** — маршрут `/introduce` и файлы `introduce_*` есть; `IntroduceScreen` показывает заглушку «Introduce», `IntroduceView` пустой
 - [ ] **Выбор раскладки** — в `IntroduceScreen` по `appBreakpointProvider`: `phone` против `tablet || desktop`. Wide оборачивается в `MaxWidthBox(maxWidth: TSizes.maxOnboardingWidth)` (440). View breakpoint не читает
-- [ ] Кнопки Skip / Next / Get started → записать `SharedPreferences.onboardingSeen = true` → `/login`
-- [ ] Один `IntroduceController` на все ширины
+- [ ] Кнопки Skip / Next / Get started → записать `SharedPreferences.onboardingSeen = true` → `/login` — `OnboardingRepository.setOnboardingSeen` готов, Introduce его ещё не вызывает
+- [~] Один `IntroduceController` на все ширины — файл есть, реализация нет
 - [ ] После завершения → Login
 
 ### 2.2. Feature `auth` — domain & data
 
-- [ ] Entity: `AuthUser`
-- [ ] `AuthRepository` interface → `Either<Failure, T>`
-- [ ] `AuthRemoteDataSource` — Firebase Auth (Email/Password)
-- [ ] `UserRemoteDataSource` — CRUD `users/{uid}`
-- [ ] DTO: `UserDto` + маппинг в entity
+- [ ] Entity: `AuthUser` — пустой файл `auth_user.dart`
+- [ ] `AuthRepository` interface → `Either<Failure, T>` — пустой файл
+- [ ] `AuthRemoteDataSource` — Firebase Auth (Email/Password) — пустой файл
+- [ ] `UserRemoteDataSource` — CRUD `users/{uid}` — в `auth/` файла нет; пустой `user_remote_datasource.dart` лежит в `profile/`
+- [ ] DTO: `UserDto` + маппинг в entity — пустой файл
 - [ ] `@Riverpod(keepAlive) authRepositoryProvider`
 
 ### 2.3. Feature `auth` — Login / Register
