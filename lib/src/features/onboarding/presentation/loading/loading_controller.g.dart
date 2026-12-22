@@ -10,31 +10,52 @@ part of 'loading_controller.dart';
 // ignore_for_file: type=lint, type=warning
 /// Контроллер экрана Loading (холодный старт).
 ///
-/// Читает build number и флаг онбординга через repository, затем по
-/// [LoadingTimings] последовательно продвигает [LoadingPhase]
-/// (start → middle → done) и выставляет [LoadingState.destination]
-/// (Introduce или Login). Навигацию выполняет smart по
-/// [LoadingState.readyToNavigate].
+/// [build] ждёт [versionProvider] (`future`); при сбое загрузки —
+/// [LoadingState.unknownVersion]. Флаг онбординга читает через repository;
+/// при сбое чтения repository возвращает `false`.
+/// Затем возвращает [LoadingState.initial] с фазой Start, версией и флагом.
+/// Таймлайн стартует после публикации этого снимка.
+///
+/// По [LoadingTimings] последовательно продвигает [LoadingPhase]
+/// (start → middle → done), выдерживает [LoadingTimings.doneHold] и
+/// выставляет [LoadingState.destination]: Login, если онбординг уже видели,
+/// иначе Introduce. Навигацию выполняет smart по [LoadingState.readyToNavigate].
+///
+/// Прочий сбой [build] уходит в ошибку провайдера как [Failure].
 
 @ProviderFor(LoadingController)
 final loadingControllerProvider = LoadingControllerProvider._();
 
 /// Контроллер экрана Loading (холодный старт).
 ///
-/// Читает build number и флаг онбординга через repository, затем по
-/// [LoadingTimings] последовательно продвигает [LoadingPhase]
-/// (start → middle → done) и выставляет [LoadingState.destination]
-/// (Introduce или Login). Навигацию выполняет smart по
-/// [LoadingState.readyToNavigate].
+/// [build] ждёт [versionProvider] (`future`); при сбое загрузки —
+/// [LoadingState.unknownVersion]. Флаг онбординга читает через repository;
+/// при сбое чтения repository возвращает `false`.
+/// Затем возвращает [LoadingState.initial] с фазой Start, версией и флагом.
+/// Таймлайн стартует после публикации этого снимка.
+///
+/// По [LoadingTimings] последовательно продвигает [LoadingPhase]
+/// (start → middle → done), выдерживает [LoadingTimings.doneHold] и
+/// выставляет [LoadingState.destination]: Login, если онбординг уже видели,
+/// иначе Introduce. Навигацию выполняет smart по [LoadingState.readyToNavigate].
+///
+/// Прочий сбой [build] уходит в ошибку провайдера как [Failure].
 final class LoadingControllerProvider
     extends $AsyncNotifierProvider<LoadingController, LoadingState> {
   /// Контроллер экрана Loading (холодный старт).
   ///
-  /// Читает build number и флаг онбординга через repository, затем по
-  /// [LoadingTimings] последовательно продвигает [LoadingPhase]
-  /// (start → middle → done) и выставляет [LoadingState.destination]
-  /// (Introduce или Login). Навигацию выполняет smart по
-  /// [LoadingState.readyToNavigate].
+  /// [build] ждёт [versionProvider] (`future`); при сбое загрузки —
+  /// [LoadingState.unknownVersion]. Флаг онбординга читает через repository;
+  /// при сбое чтения repository возвращает `false`.
+  /// Затем возвращает [LoadingState.initial] с фазой Start, версией и флагом.
+  /// Таймлайн стартует после публикации этого снимка.
+  ///
+  /// По [LoadingTimings] последовательно продвигает [LoadingPhase]
+  /// (start → middle → done), выдерживает [LoadingTimings.doneHold] и
+  /// выставляет [LoadingState.destination]: Login, если онбординг уже видели,
+  /// иначе Introduce. Навигацию выполняет smart по [LoadingState.readyToNavigate].
+  ///
+  /// Прочий сбой [build] уходит в ошибку провайдера как [Failure].
   LoadingControllerProvider._()
     : super(
         from: null,
@@ -54,15 +75,22 @@ final class LoadingControllerProvider
   LoadingController create() => LoadingController();
 }
 
-String _$loadingControllerHash() => r'09d122a38bdebf18d89e8c9197d63275e37c3ec8';
+String _$loadingControllerHash() => r'c9c714227870cc0969c404634aaf2a39c50afb6c';
 
 /// Контроллер экрана Loading (холодный старт).
 ///
-/// Читает build number и флаг онбординга через repository, затем по
-/// [LoadingTimings] последовательно продвигает [LoadingPhase]
-/// (start → middle → done) и выставляет [LoadingState.destination]
-/// (Introduce или Login). Навигацию выполняет smart по
-/// [LoadingState.readyToNavigate].
+/// [build] ждёт [versionProvider] (`future`); при сбое загрузки —
+/// [LoadingState.unknownVersion]. Флаг онбординга читает через repository;
+/// при сбое чтения repository возвращает `false`.
+/// Затем возвращает [LoadingState.initial] с фазой Start, версией и флагом.
+/// Таймлайн стартует после публикации этого снимка.
+///
+/// По [LoadingTimings] последовательно продвигает [LoadingPhase]
+/// (start → middle → done), выдерживает [LoadingTimings.doneHold] и
+/// выставляет [LoadingState.destination]: Login, если онбординг уже видели,
+/// иначе Introduce. Навигацию выполняет smart по [LoadingState.readyToNavigate].
+///
+/// Прочий сбой [build] уходит в ошибку провайдера как [Failure].
 
 abstract class _$LoadingController extends $AsyncNotifier<LoadingState> {
   FutureOr<LoadingState> build();

@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_echat/src/features/onboarding/data/repositories/onboarding_repository_provider.dart';
 import 'package:flutter_echat/src/features/onboarding/presentation/loading/loading_timings.dart';
+import 'package:flutter_echat/src/utils/device/version_provider.dart';
+import 'package:flutter_echat/src/utils/exceptions/failures.dart';
 import 'package:flutter_echat/src/utils/router/app_routes.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'loading_state.dart';
@@ -12,41 +13,49 @@ part 'loading_controller.g.dart';
 
 /// Контроллер экрана Loading (холодный старт).
 ///
-/// Читает версию приложения и флаг онбординга через repository, затем по
-/// [LoadingTimings] последовательно продвигает [LoadingPhase]
-/// (start → middle → done) и выставляет [LoadingState.destination]
-/// (Introduce или Login). Навигацию выполняет smart по
-/// [LoadingState.readyToNavigate].
+/// [build] ждёт [versionProvider] (`future`); при сбое загрузки —
+/// [LoadingState.unknownVersion]. Флаг онбординга читает через repository;
+/// при сбое чтения repository возвращает `false`.
+/// Затем возвращает [LoadingState.initial] с фазой Start, версией и флагом.
+/// Таймлайн стартует после публикации этого снимка.
+///
+/// По [LoadingTimings] последовательно продвигает [LoadingPhase]
+/// (start → middle → done), выдерживает [LoadingTimings.doneHold] и
+/// выставляет [LoadingState.destination]: Login, если онбординг уже видели,
+/// иначе Introduce. Навигацию выполняет smart по [LoadingState.readyToNavigate].
+///
+/// Прочий сбой [build] уходит в ошибку провайдера как [Failure].
 @riverpod
 class LoadingController extends _$LoadingController {
-  /// Fallback подписи версии, если [PackageInfo] недоступен.
-  static const _versionFallback = '—';
-
   @override
   FutureOr<LoadingState> build() async {
-    final version = await _readAppVersion();
-    final isOnboardingSeen = await ref
-        .read(onboardingRepositoryProvider)
-        .isOnboardingSeen();
-
-    unawaited(_runTimeline(isOnboardingSeen));
-
-    return LoadingState.initial(version: version)
-        .copyWith(onboardingSeen: isOnboardingSeen);
-  }
-
-  /// Marketing version из pubspec; при ошибке — [_versionFallback] (splash не падает).
-  Future<String> _readAppVersion() async {
     try {
-      final packageInfo = await PackageInfo.fromPlatform();
-      final version = packageInfo.version.trim();
-      return version.isEmpty ? _versionFallback : version;
-    } on Object {
-      return _versionFallback;
+      final version = await _readVersion();
+      final isOnboardingSeen = await ref
+          .read(onboardingRepositoryProvider)
+          .isOnboardingSeen();
+
+      unawaited(Future<void>(() => _runTimeline(isOnboardingSeen)));
+
+      return LoadingState.initial(version: version)
+          .copyWith(onboardingSeen: isOnboardingSeen);
+    } catch (error, stackTrace) {
+      final failure = error is Failure ? error : Failure.unexpected(error);
+      Error.throwWithStackTrace(failure, stackTrace);
     }
   }
 
-  /// Последовательно продвигает фазы splash и выставляет destination.
+  /// Ждёт [versionProvider] (`future`); при сбое — [LoadingState.unknownVersion].
+  Future<String> _readVersion() async {
+    try {
+      return await ref.watch(versionProvider.future);
+    } catch (_) {
+      return LoadingState.unknownVersion;
+    }
+  }
+
+  /// Продвигает фазы Start → Middle → Done, после [LoadingTimings.doneHold]
+  /// выставляет destination.
   Future<void> _runTimeline(bool isOnboardingSeen) async {
     await _wait(LoadingTimings.startToMiddle);
     _setPhase(LoadingPhase.middle);
@@ -76,8 +85,7 @@ class LoadingController extends _$LoadingController {
 
     state = AsyncData(
       current.copyWith(
-        destination:
-            isOnboardingSeen ? AppRoute.login : AppRoute.introduce,
+        destination: isOnboardingSeen ? AppRoute.login : AppRoute.introduce,
       ),
     );
   }
