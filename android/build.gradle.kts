@@ -19,6 +19,16 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// Pub Cache на Windows часто лежит на другом диске, чем проект.
+// Инкрементальный Kotlin-компилятор не строит относительные пути между корнями дисков.
+subprojects {
+    val projectRoot = rootProject.projectDir.canonicalFile.toPath().root
+    val moduleRoot = project.projectDir.canonicalFile.toPath().root
+    if (projectRoot != moduleRoot) {
+        extra["kotlin.incremental"] = "false"
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
