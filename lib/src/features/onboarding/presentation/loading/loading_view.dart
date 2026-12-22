@@ -37,46 +37,49 @@ class LoadingView extends StatelessWidget {
       return Center(child: _buildLogo(revealed, duration, mark, isDarkMode));
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 60, bottom: 45),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          /// Логотип Echat
-          TLogo(variant: TLogoVariant.full, width: widthLogoEchat),
-
-          /// Слоган
-          VectorGraphic(
-            loader: AssetBytesLoader(
-              isDarkMode ? TImages.sloganBubbleDark : TImages.sloganBubbleLight,
-              packageName: kEchatAssetPackage.isEmpty
-                  ? null
-                  : kEchatAssetPackage,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 60, bottom: 45),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            /// Логотип Echat
+            TLogo(variant: TLogoVariant.full, width: widthLogoEchat),
+      
+            /// Слоган
+            VectorGraphic(
+              loader: AssetBytesLoader(
+                isDarkMode ? TImages.sloganBubbleDark : TImages.sloganBubbleLight,
+                packageName: kEchatAssetPackage.isEmpty
+                    ? null
+                    : kEchatAssetPackage,
+              ),
+              width: widthSlogan,
+              errorBuilder: (context, error, stackTrace) {
+                return Icon(
+                  Icons.broken_image_outlined,
+                  size: widthSlogan,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                );
+              },
             ),
-            width: widthSlogan,
-            errorBuilder: (context, error, stackTrace) {
-              return Icon(
-                Icons.broken_image_outlined,
-                size: widthSlogan,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              );
-            },
-          ),
-
-          /// Версия
-          Text(
-            'Версия $version',
-            style: isDarkMode
-                ? TTextTheme.lightTextTheme.titleLarge?.copyWith(
-                    color: TColors.lightBlue500,
-                    fontWeight: FontWeight.w500,
-                  )
-                : TTextTheme.darkTextTheme.titleLarge?.copyWith(
-                    color: TColors.blue500,
-                    fontWeight: FontWeight.w500,
-                  ),
-          ),
-        ],
+      
+            /// Версия
+            Text(
+              'Версия $version',
+              style: isDarkMode
+                  ? TTextTheme.lightTextTheme.titleLarge?.copyWith(
+                      color: TColors.lightBlue500,
+                      fontWeight: FontWeight.w500,
+                    )
+                  : TTextTheme.darkTextTheme.titleLarge?.copyWith(
+                      color: TColors.blue500,
+                      fontWeight: FontWeight.w500,
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
