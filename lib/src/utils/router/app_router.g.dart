@@ -49,7 +49,7 @@ final class AppRouterProvider extends $NotifierProvider<AppRouter, GoRouter> {
   }
 }
 
-String _$appRouterHash() => r'9c68050c646068593bb5788e8821ae31575ffe11';
+String _$appRouterHash() => r'8aac87512b1c97aa2f2698ac0e1b74bb4472151d';
 
 /// Конфиг [GoRouter]: дерево маршрутов и (позже) auth guards.
 ///

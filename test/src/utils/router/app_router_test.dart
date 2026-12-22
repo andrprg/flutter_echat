@@ -21,11 +21,11 @@ void main() {
   }
 
   test('имена маршрутов уникальны, роутер создаётся', () {
-    expect(router.routeInformationProvider.value.uri.path, '/chats');
+    expect(router.routeInformationProvider.value.uri.path, '/loading');
   });
 
-  test('/login и /register вне shell', () {
-    for (final location in ['/login', '/register']) {
+  test('/loading, /introduce, /login и /register вне shell', () {
+    for (final location in ['/loading', '/introduce', '/login', '/register']) {
       final match = matchOf(location);
       expect(match.error, isNull, reason: location);
       expect(match.matches.whereType<ShellRouteMatch>(), isEmpty);

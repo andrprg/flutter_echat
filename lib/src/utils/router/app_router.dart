@@ -5,6 +5,8 @@ import 'package:flutter_echat/src/features/groups/presentation/create_group/crea
 import 'package:flutter_echat/src/features/groups/presentation/group_info/group_info_screen.dart';
 import 'package:flutter_echat/src/features/groups/presentation/shell/groups_shell_screen.dart';
 import 'package:flutter_echat/src/features/more/presentation/more/more_screen.dart';
+import 'package:flutter_echat/src/features/onboarding/presentation/introduce/introduce_screen.dart';
+import 'package:flutter_echat/src/features/onboarding/presentation/loading/loading_screen.dart';
 import 'package:flutter_echat/src/features/profile/presentation/edit_profile/edit_profile_screen.dart';
 import 'package:flutter_echat/src/features/profile/presentation/profile/profile_screen.dart';
 import 'package:flutter_echat/src/utils/router/app_routes.dart';
@@ -25,8 +27,18 @@ class AppRouter extends _$AppRouter {
   @override
   GoRouter build() {
     return GoRouter(
-      initialLocation: '/login',
+      initialLocation: '/loading',
       routes: [
+        GoRoute(
+          path: '/loading',
+          name: AppRoute.loading.name,
+          builder: (context, state) => const LoadingScreen(),
+        ),
+        GoRoute(
+          path: '/introduce',
+          name: AppRoute.introduce.name,
+          builder: (context, state) => const IntroduceScreen(),
+        ),
         GoRoute(
           path: '/login',
           name: AppRoute.login.name,
