@@ -13,7 +13,7 @@ enum LoadingPhase {
   /// Знак в полную яркость бренда.
   middle,
 
-  /// Знак + «E-Chat», слоган и версия; после неё — навигация.
+  /// Полный логотип (`TLogo.full`), слоган и версия; после неё — навигация.
   done,
 }
 
@@ -27,6 +27,9 @@ enum LoadingPhase {
 @freezed
 abstract class LoadingState with _$LoadingState {
   const LoadingState._();
+
+  /// Неизвестная версия
+  static const unknownVersion = '—';
 
   const factory LoadingState({
     /// Текущая фаза анимации Start → Middle → Done.
