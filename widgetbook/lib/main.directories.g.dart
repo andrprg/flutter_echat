@@ -19,6 +19,8 @@ import 'package:flutter_echat_widgetbook/components/t_button.dart'
     as _flutter_echat_widgetbook_components_t_button;
 import 'package:flutter_echat_widgetbook/components/t_error_banner.dart'
     as _flutter_echat_widgetbook_components_t_error_banner;
+import 'package:flutter_echat_widgetbook/components/t_introduce_page_indicator.dart'
+    as _flutter_echat_widgetbook_components_t_introduce_page_indicator;
 import 'package:flutter_echat_widgetbook/components/t_logo.dart'
     as _flutter_echat_widgetbook_components_t_logo;
 import 'package:flutter_echat_widgetbook/components/t_navigation_rail.dart'
@@ -28,6 +30,60 @@ import 'package:flutter_echat_widgetbook/components/t_navigation_sidebar.dart'
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
 
 final directories = <_widgetbook.WidgetbookNode>[
+  _widgetbook.WidgetbookFolder(
+    name: 'features',
+    children: [
+      _widgetbook.WidgetbookFolder(
+        name: 'onboarding',
+        children: [
+          _widgetbook.WidgetbookFolder(
+            name: 'presentation',
+            children: [
+              _widgetbook.WidgetbookFolder(
+                name: 'introduce',
+                children: [
+                  _widgetbook.WidgetbookFolder(
+                    name: 'widgets',
+                    children: [
+                      _widgetbook.WidgetbookComponent(
+                        name: 'TIntroducePageIndicator',
+                        useCases: [
+                          _widgetbook.WidgetbookUseCase(
+                            name: 'First',
+                            builder:
+                                _flutter_echat_widgetbook_components_t_introduce_page_indicator
+                                    .buildTIntroducePageIndicatorFirst,
+                          ),
+                          _widgetbook.WidgetbookUseCase(
+                            name: 'Interactive',
+                            builder:
+                                _flutter_echat_widgetbook_components_t_introduce_page_indicator
+                                    .buildTIntroducePageIndicatorInteractive,
+                          ),
+                          _widgetbook.WidgetbookUseCase(
+                            name: 'Last',
+                            builder:
+                                _flutter_echat_widgetbook_components_t_introduce_page_indicator
+                                    .buildTIntroducePageIndicatorLast,
+                          ),
+                          _widgetbook.WidgetbookUseCase(
+                            name: 'Middle',
+                            builder:
+                                _flutter_echat_widgetbook_components_t_introduce_page_indicator
+                                    .buildTIntroducePageIndicatorMiddle,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  ),
   _widgetbook.WidgetbookFolder(
     name: 'shared',
     children: [
