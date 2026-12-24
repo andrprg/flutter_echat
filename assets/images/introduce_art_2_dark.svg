@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="0 0 260 260" fill="none">
+  <!-- Арт онбординга, шаг 2: Видео- и голосовые звонки. Макет docs/design_kimi, тема dark. -->
+  <defs>
+    <linearGradient id="center" x1="78" y1="78" x2="182" y2="182" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#40C4FF"/>
+      <stop offset="1" stop-color="#03A9F4"/>
+    </linearGradient>
+    <linearGradient id="floatTop" x1="186" y1="26" x2="230" y2="70" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1565C0"/>
+      <stop offset="1" stop-color="#0F4888"/>
+    </linearGradient>
+    <linearGradient id="floatBottom" x1="24" y1="190" x2="60" y2="226" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1565C0"/>
+      <stop offset="1" stop-color="#0F4888"/>
+    </linearGradient>
+  </defs>
+  <circle cx="130" cy="130" r="130" fill="#092A51"/>
+  <rect x="78" y="78" width="104" height="104" rx="30" fill="url(#center)"/>
+  <rect x="186" y="26" width="44" height="44" rx="14" fill="url(#floatTop)"/>
+  <rect x="24" y="190" width="36" height="36" rx="12" fill="url(#floatBottom)"/>
+  <g transform="translate(106 106) scale(2.0)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+  </g>
+  <g transform="translate(198 38) scale(0.8333333333333334)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>
+  </g>
+  <g transform="translate(34 200) scale(0.6666666666666666)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v4M8 23h8"/>
+  </g>
+</svg>
