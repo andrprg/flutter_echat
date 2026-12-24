@@ -623,30 +623,39 @@ function onbDots(step) {
   return `<div class="dots">${ONB_STEPS.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>`;
 }
 
-/** 8. Onboarding: phone — full-bleed макет кита (волна + «Начать»);
-    wide — центрированная композиция max 440. step = 0..3 */
+/** 8. Onboarding: phone — full-bleed (волна + точки + навигация);
+    wide — центрированная композиция max 440. step = 0..3.
+    Шаги 1–3: «Пропустить» / «Далее». Шаг 4: только «Начать» —
+    «Начать» на каждом кадре кита дублировала Skip. */
 function screenOnboarding(ff, step = 0) {
   const s = ONB_STEPS[step];
+  const last = step === ONB_STEPS.length - 1;
   if (ff === 'phone') {
+    const startBtn = last ? '<button class="btn-primary">Начать</button>' : '';
+    const navRow = last
+      ? ''
+      : '<div class="row"><button class="skip">Пропустить</button><button class="next-circle">Далее</button></div>';
     return `<section class="onb-phone">
       <div class="onb-phone-top">
         ${onbArt(step, 0.85)}
         <h2>${s.title}</h2>
         <p>${s.text}</p>
       </div>
-      <div class="onb-phone-bottom">
-        <button class="btn-primary">Начать</button>
+      <div class="onb-phone-bottom${last ? ' last' : ''}">
+        ${startBtn}
         ${onbDots(step)}
-        <div class="row"><button class="skip">Пропустить</button><button class="next-circle">Далее</button></div>
+        ${navRow}
       </div>
     </section>`;
   }
+  const skip = last ? '' : '<button class="skip">Пропустить</button>';
+  const primary = last ? 'Начать' : 'Далее';
   return `<section class="onb">
     ${onbArt(step)}
     ${onbDots(step)}
     <h2>${s.title}</h2>
     <p>${s.text}</p>
-    <div class="row"><button class="skip">Пропустить</button><button class="btn-primary next">Далее</button></div>
+    <div class="row${last ? ' last' : ''}">${skip}<button class="btn-primary next">${primary}</button></div>
   </section>`;
 }
 
@@ -912,7 +921,7 @@ const SCREENS = [
     note: 'Figma Loading _ Done · TLogo.full (logo_echat, h phone 40 / wide 48) + слоган + Version · затем /introduce или /login',
     render: ff => screenLoading(ff, 'done') },
   { id: 'auth-onboarding', group: 'Авторизация', title: 'Onboarding', phone: true,
-    note: 'Шаг 1/4 · Phone: макет кита «Introduce» — волна + «Начать» · Wide: центрированная композиция max 440',
+    note: 'Шаг 1/4 · Phone: волна + «Пропустить» / «Далее» · Wide: центрированная композиция max 440',
     render: ff => screenOnboarding(ff, 0) },
   { id: 'auth-onboarding-2', group: 'Авторизация', title: 'Onboarding · шаг 2', phone: true,
     note: 'Шаг 2/4 · Видео- и голосовые звонки',
@@ -921,7 +930,7 @@ const SCREENS = [
     note: 'Шаг 3/4 · Шифрование сообщений',
     render: ff => screenOnboarding(ff, 2) },
   { id: 'auth-onboarding-4', group: 'Авторизация', title: 'Onboarding · шаг 4', phone: true,
-    note: 'Шаг 4/4 · На любой платформе',
+    note: 'Шаг 4/4 · На любой платформе · «Начать» завершает онбординг',
     render: ff => screenOnboarding(ff, 3) },
   { id: 'modal-add-friend', group: 'Диалоги', title: 'Add Friend',
     note: 'Bottom sheet телефона → centered dialog 480, radius 16, shadow2',

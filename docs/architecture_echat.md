@@ -1618,7 +1618,7 @@ Master–detail list+thread на wide по-прежнему собирает `Ch
 | Экран | Phone (`<600`) | Wide (tablet и desktop) | Где выбор |
 | --- | --- | --- | --- |
 | Loading | full-bleed; Start/Middle — `TLogo.mark` **88**; Done — `TLogo.full` высота **40** | та же композиция; Start/Middle — mark **120**; Done — full высота **48** | `LoadingScreen` передаёт размер логотипа в один `LoadingView` |
-| Introduce | full-bleed: арт (scale 0.85), волна primary-container, «Начать», точки, «Пропустить» / «Далее» | колонка `MaxWidthBox` max **440** (`TSizes.maxOnboardingWidth`): арт scale 1, точки, «Пропустить» + pill «Далее» | `IntroduceScreen`: `phone` против `tablet \|\| desktop` |
+| Introduce | full-bleed: арт (scale 0.85), волна primary-container, точки; шаги 1–3 — «Пропустить» / «Далее», шаг 4 — «Начать» | колонка `MaxWidthBox` max **440** (`TSizes.maxOnboardingWidth`): арт scale 1, точки; шаги 1–3 — «Пропустить» + pill «Далее», шаг 4 — pill «Начать» | `IntroduceScreen`: `phone` против `tablet \|\| desktop` |
 
 `IntroduceView` принимает prop `IntroduceLayout` (`phone` / `wide`) и не читает `AppBreakpoint`. `LoadingView` тоже один: фаза, версия и размер логотипа (`mark` на Start/Middle, `full` на Done) приходят props.
 

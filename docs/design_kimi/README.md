@@ -16,8 +16,11 @@
 - [Login · Phone · Dark](./index.html#screen=auth-login&ff=phone&theme=dark)
 - [Login · ошибка · Phone · Dark](./index.html#screen=auth-login-error&ff=phone&theme=dark)
 - [Register · Phone · Dark](./index.html#screen=auth-register&ff=phone&theme=dark)
-- [Onboarding · Phone · Light](./index.html#screen=auth-onboarding&ff=phone&theme=light)
-- [Onboarding · Phone · Dark](./index.html#screen=auth-onboarding&ff=phone&theme=dark)
+- [Onboarding · шаг 1 · Phone · Light](./index.html#screen=auth-onboarding&ff=phone&theme=light)
+- [Onboarding · шаг 1 · Phone · Dark](./index.html#screen=auth-onboarding&ff=phone&theme=dark)
+- [Onboarding · шаг 4 · Phone · Light](./index.html#screen=auth-onboarding-4&ff=phone&theme=light)
+- [Onboarding · шаг 1 · Tablet · Light](./index.html#screen=auth-onboarding&ff=tablet&theme=light)
+- [Onboarding · шаг 4 · Tablet · Light](./index.html#screen=auth-onboarding-4&ff=tablet&theme=light)
 
 **Источники мобильного кита:** PNG-экспорт фреймов — [docs/E-Chat _ Figma/](../E-Chat%20_%20Figma).  
 **Связанные документы:** спецификация раскладок — [docs/layouts-tablet-desktop.md](../layouts-tablet-desktop.md), токены — [docs/echat_colors.dart](../echat_colors.dart), архитектура адаптива — [docs/architecture_echat.md §4](../architecture_echat.md).
@@ -52,7 +55,7 @@
 | Profile / More | full width | контент в `MaxWidthBox` 560 по центру | то же | то же |
 | Loading | **full-bleed** splash: знак → `TLogo.full` + слоган + версия | та же композиция по центру | то же | то же |
 | Auth | **full width**, волнистый хедер кита (email + пароль) | карточка **480** по центру | **split**: brand ≤40% + форма 440 | **split** |
-| Onboarding | **full-bleed** кит: арт + «волна» primary-container, «Начать» / «Пропустить» / «Далее» | центрированная композиция max **440** | то же | то же |
+| Onboarding | **full-bleed**: арт + «волна» primary-container; шаги 1–3 — «Пропустить» / «Далее», шаг 4 — «Начать» | центрированная композиция max **440**; шаги 1–3 — «Пропустить» + pill «Далее», шаг 4 — pill «Начать» | то же | то же |
 | Sheets | bottom sheet | centered dialog **480**, radius 16, shadow2 | то же | то же |
 | Toast ошибки | сверху, inset 16, поверх хедера | сверху формы, max **480** | то же | сверху колонки формы, max **480** |
 | Звонки | full screen | full-frame overlay | панель **420×min(780, H−80)** | панель **420×780** поверх dim shell |
@@ -99,7 +102,7 @@
 | 7c | Register (имя + email + пароль + Terms) | `Sign Up _ Empty.png` / User Information (адаптация под email) | **Phone:** зеркало Login + pill «Зарегистрироваться» · wide: карточка / split как у Login |
 | 7d | Register · отправка формы | — | то же; поля и Terms disabled, спиннер на кнопке |
 | 7e | Loading · Start / Middle / Done | `Loading _ Start.png`, `… _ Middle.png`, `… _ Done.png` (+ Dark `*-1.png`) | **Full-bleed** вне shell: Start — приглушённый `TLogo.mark` (phone **88** / wide **120**); Middle — полная яркость; Done — `TLogo.full` (`logo_echat`, высота phone **40** / wide **48**) + слоган «Оставайтесь на связи / Общайтесь в E-Chat» + Version · tablet = desktop |
-| 8 | Onboarding, 4 шага | `Introduce _ Step 1.png` … `… Step 4.png` | **Phone:** full-bleed кит — арт + «волна», «Начать» / «Пропустить» / «Далее» · **wide:** центрированная композиция 440 · тексты RU |
+| 8 | Onboarding, 4 шага | `Introduce _ Step 1.png` … `… Step 4.png` | **Phone:** full-bleed — арт + «волна»; шаги 1–3 — «Пропустить» / «Далее», шаг 4 — «Начать» · **wide:** колонка 440; та же смена кнопок · тексты RU. В исходном ките Figma «Get started» стоит на каждом кадре — в макете CTA только на последнем шаге, иначе дублирует Skip |
 | 9 | Add Friend | `Add Function _ Add Friend.png` | bottom sheet → centered dialog 480 |
 | 10 | Входящий звонок | `Chats _ Call.png` | Tablet: full overlay · Desktop: панель 420×780 |
 | 11 | Активный звонок | `Chats _ Calling.png` | то же; таймер, Mute/Speaker/End |

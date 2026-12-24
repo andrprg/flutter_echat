@@ -789,14 +789,15 @@ body {
 .onb .dots { display: flex; gap: 7px; margin-bottom: 26px; }
 .onb .dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--outline); }
 .onb .dots i.on { width: 26px; background: linear-gradient(135deg, #40C4FF, #03A9F4); }
-.onb h2 { font-size: 28px; font-weight: 700; margin-bottom: 10px; }
+.onb h2 { font-size: 28px; font-weight: 700; color: var(--on-surface); margin-bottom: 10px; }
 .onb p { font-size: 14.5px; color: var(--on-variant); max-width: 420px; }
 .onb .row { display: flex; align-items: center; gap: 20px; margin-top: 38px; width: 440px; max-width: 100%; }
+.onb .row.last { justify-content: stretch; }
 .onb .skip { flex: none; border: 0; background: none; color: var(--on-variant); font: inherit; font-weight: 600; cursor: pointer; padding: 15px 8px; }
 .onb .next { flex: 1; margin-top: 0; }
 
-/* Онбординг · Phone — макет кита «Introduce»: арт и текст на surface,
-   низ — «волна» primary-container с кнопкой «Начать», точками и Skip/Next */
+/* Онбординг · Phone — арт и текст на surface, низ — «волна» primary-container.
+   Шаги 1–3: точки + «Пропустить» / «Далее». Шаг 4: «Начать» + точки. */
 .onb-phone { flex: 1; display: flex; flex-direction: column; background: var(--surface); overflow: hidden; }
 .onb-phone-top {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -806,15 +807,17 @@ body {
   display: grid; place-items: center; position: relative;
   border-radius: 50%; background: var(--primary-container); margin-bottom: 28px;
 }
-.onb-phone h2 { font-size: 24px; font-weight: 700; color: var(--primary); margin-bottom: 10px; }
+.onb-phone h2 { font-size: 24px; font-weight: 700; color: var(--on-surface); margin-bottom: 10px; }
 .onb-phone p { font-size: 14.5px; color: var(--on-variant); max-width: 320px; }
 .onb-phone-bottom {
-  flex: none; padding: 30px 28px 24px;
+  flex: none; padding: 22px 28px 24px;
   background: var(--primary-container);
   border-top-left-radius: 50% 40px; border-top-right-radius: 50% 40px;
 }
+.onb-phone-bottom.last { padding-top: 30px; }
 .onb-phone-bottom .btn-primary { margin-top: 0; }
-.onb-phone .dots { display: flex; justify-content: center; gap: 7px; margin: 20px 0 16px; }
+.onb-phone .dots { display: flex; justify-content: center; gap: 7px; margin: 4px 0 16px; }
+.onb-phone-bottom.last .dots { margin: 20px 0 4px; }
 .onb-phone .dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--outline); }
 .onb-phone .dots i.on { width: 26px; background: linear-gradient(135deg, #40C4FF, #03A9F4); }
 .onb-phone .row { display: flex; align-items: center; justify-content: space-between; }

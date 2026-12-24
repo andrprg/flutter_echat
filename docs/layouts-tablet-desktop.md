@@ -180,7 +180,7 @@ Empty detail (`/chats` без `:id`): иллюстрация + «Select a chat»
 | | Phone | Tablet и desktop |
 | --- | --- | --- |
 | Loading | full-bleed; Start/Middle — знак **88**; Done — `TLogo.full` высота **40** | та же композиция; Start/Middle — знак **120**; Done — `TLogo.full` высота **48** |
-| Introduce | full-bleed: арт, волна, «Начать» / «Пропустить» / «Далее» | центрированная колонка max **440** (`TSizes.maxOnboardingWidth`) |
+| Introduce | full-bleed: арт, волна, точки; шаги 1–3 — «Пропустить» / «Далее», шаг 4 — «Начать» | центрированная колонка max **440** (`TSizes.maxOnboardingWidth`); та же смена кнопок |
 
 ### 5.5. Модалки и sheets
 
