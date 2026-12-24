@@ -12,7 +12,7 @@
 
 **Легенда:** `[ ]` — не начато · `[~]` — в работе · `[x]` — готово
 
-**Статус на 2026-12-22:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фаза 1.1–1.3 — Firebase подключён (Android / web / Windows); rules/indexes Firestore + RTDB задеплоены; Storage (Console / rules) отложен. 1.4 — `firebaseAuthProvider`, `firestoreProvider`, `FirestorePaths` готовы; в `lib/` нет `firebaseDatabaseProvider` (пакет `firebase_database` в `pubspec` есть) и нет `firebaseStorageProvider`. **MVP без Cloud Functions / Blaze** — агрегаты (`userSettings`, `lastMessage`, `unreadCount`) и in-app уведомления делает клиент; CF — опциональный backlog (фаза 9). Фаза 2 — **Loading готов** (UI Start/Middle/Done, smart/dumb, чтение `onboardingSeen`, маршрут `/loading`, wide-размеры); Introduce — маршрут `/introduce` и заглушка экрана; запись флага есть в `OnboardingRepository`, Introduce её ещё не вызывает. Auth — заглушки login/register, пустые файлы domain/data. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
+**Статус на 2026-12-24:** фаза 0 почти закрыта (роутер + adaptive shell + design tokens/widgets). Фаза 1.1–1.3 — Firebase подключён (Android / web / Windows); rules/indexes Firestore + RTDB задеплоены; Storage (Console / rules) отложен. 1.4 — `firebaseAuthProvider`, `firestoreProvider`, `FirestorePaths` готовы; в `lib/` нет `firebaseDatabaseProvider` (пакет `firebase_database` в `pubspec` есть) и нет `firebaseStorageProvider`. **MVP без Cloud Functions / Blaze** — агрегаты (`userSettings`, `lastMessage`, `unreadCount`) и in-app уведомления делает клиент; CF — опциональный backlog (фаза 9). Фаза 2 — **Loading готов** (UI Start/Middle/Done, smart/dumb, чтение `onboardingSeen`, маршрут `/loading`, wide-размеры). Introduce: маршрут `/introduce`, заглушка `IntroduceScreen`, готовы `TIntroducePageIndicator` (тест + Widgetbook), арт `introduceArt1…4` light/dark и справочник `introduce_steps.dart`; готов `introduce_state.dart`; `introduce_view` / `controller` пустые; запись `onboardingSeen` Introduce ещё не вызывает. Auth — заглушки login/register, пустые файлы domain/data. Фазы 3–5 — каркас маршрутов и пустые `*_screen` без domain/data и без `TwoPane` в shell.
 
 ---
 
@@ -162,13 +162,75 @@ Splash при холодном старте (Figma: **Loading _ Start**, **Loadi
 
 #### Introduce (после Loading)
 
-Две композиции по [design_kimi](./design_kimi/README.md) #8. Tablet и desktop — одна (wide). Отдельных view «для tablet/desktop» нет. См. [architecture_echat.md §5.1](./architecture_echat.md#51-onboarding-phone-и-wide).
+Карусель из 4 шагов после Loading, если `onboardingSeen == false`. Вне shell. Две композиции по [design_kimi](./design_kimi/README.md) #8: phone full-bleed и wide (tablet = desktop). Отдельных view «для tablet/desktop» нет. См. [architecture_echat.md §5.1](./architecture_echat.md#51-onboarding-phone-и-wide). Разбор решений — [codereview/learn/2026-12-22-onboarding-introduce-architecture.md](../codereview/learn/2026-12-22-onboarding-introduce-architecture.md).
 
-- [~] **Introduce Step 1–4** — маршрут `/introduce` и файлы `introduce_*` есть; `IntroduceScreen` показывает заглушку «Introduce», `IntroduceView` пустой
-- [ ] **Выбор раскладки** — в `IntroduceScreen` по `appBreakpointProvider`: `phone` против `tablet || desktop`. Wide оборачивается в `MaxWidthBox(maxWidth: TSizes.maxOnboardingWidth)` (440). View breakpoint не читает
-- [ ] Кнопки Skip / Next / Get started → записать `SharedPreferences.onboardingSeen = true` → `/login` — `OnboardingRepository.setOnboardingSeen` готов, Introduce его ещё не вызывает
-- [~] Один `IntroduceController` на все ширины — файл есть, реализация нет
-- [ ] После завершения → Login
+Папка: `lib/src/features/onboarding/presentation/introduce/`. Domain/data онбординга уже готовы: Introduce только вызывает `OnboardingRepository.setOnboardingSeen()`. Loading флаг не пишет.
+
+**Уже готово рядом с экраном**
+
+- [x] Маршрут `AppRoute.introduce` → `/introduce`; Loading после Done ведёт сюда, если флаг `false`
+- [x] `OnboardingRepository.setOnboardingSeen()` → `Either<Failure, Unit>`
+- [x] `MaxWidthBox`, `TSizes.maxOnboardingWidth` (440), `TButtonWidget`
+- [x] Ассеты: Figma `introduce_1…4.svg` и арт kimi `introduce_art_1…4_{light,dark}.svg`; пути в `TImages`. `introduce_5` — intro уведомлений, в карусель не входит
+- [x] `widgets/t_introduce_page_indicator.dart` — dumb `TIntroducePageIndicator` (`count`, `index`); тест `test/.../t_introduce_page_indicator_test.dart`; use case в Widgetbook
+- [x] `introduce_steps.dart` — `IntroduceStep` / `IntroduceSteps.all`: 4 слайда, тексты RU как в kimi, арт `TImages.introduceArt*` light/dark; `count` / `lastIndex` от `all.length`
+
+**Кнопки Introduce** (макет [design_kimi](./design_kimi/README.md) #8; в исходном ките Figma «Get started» был на каждом кадре и дублировал Skip)
+
+- [x] «Начать» / Get started — только на шаге 4, не на каждом слайде
+- [x] Wide: шаги 1–3 — «Пропустить» + pill «Далее»; шаг 4 — pill «Начать»
+- [x] «Далее» на шаге 4 скрывается: её место занимает «Начать»
+
+Рабочее правило: **«Пропустить»** (шаги 1–3) и **«Начать»** (шаг 4) → `complete()`; **«Далее»** на шагах 1–3 → следующий слайд. Каждое нажатие Next флаг не пишет.
+
+**Порядок реализации**
+
+- [x] **`introduce_steps.dart`** — presentation-справочник, не domain entity:
+  - `IntroduceStep`: `title`, `body`, `artLight`, `artDark`, `artFor(isDark:)`
+  - `IntroduceSteps.all` — 4 слайда (групповые чаты, звонки, шифрование, кроссплатформа); тексты RU как в kimi
+  - `count` / `lastIndex`; арт — `TImages.introduceArt*` (либо один `imageAsset` на Figma SVG)
+- [x] **`introduce_state.dart`** — снимок для `Notifier` (Freezed по желанию, как у Loading):
+  - поля: `pageIndex`, `isCompleting`, `error` (`Failure?`), `completed`
+  - старт: `0`, `false`, `null`, `false`
+  - getter’ы: `isLastPage`, `readyToNavigate`
+  - не класть контент шагов, `IntroduceLayout`, `PageController`, breakpoint, `onboardingSeen`
+- [ ] **`introduce_controller.dart`** — один `@riverpod` `Notifier` на все ширины:
+  - `next()` — шаги 1–3: `pageIndex + 1`; на шаге 4 «Далее» нет
+  - `setPage(index)` — свайп `PageView`
+  - `complete()` — `isCompleting`, `setOnboardingSeen()`, успех → `completed: true`, ошибка → `Failure` в state, `completed` остаётся `false`
+  - повторный `complete()` при `isCompleting` / `completed` игнорировать
+  - controller не знает layout и тексты слайдов; знает только `IntroduceSteps.count`
+- [ ] **Каркас `introduce_view.dart`** — dumb `StatefulWidget` (`PageController` внутри):
+  - props: `layout`, `pageIndex`, `isCompleting`, `onNext`, `onSkip`, `onGetStarted`, `onPageChanged`
+  - «Далее» только вызывает `onNext`; индекс — из props, после rebuild `animateToPage`
+  - без Riverpod, `AppBreakpoint`, repository, `MaxWidthBox`
+- [ ] **`introduce_screen.dart`** — smart:
+  - `watch` controller + `appBreakpointProvider`
+  - `phone` → `IntroduceLayout.phone`; `tablet || desktop` → `wide`
+  - колбэки → `next` / `setPage` / `complete`
+  - `completed` → `context.goNamed(login)` (как Loading: listen + проверка текущего снимка, переход после кадра)
+  - ошибка записи: `Failure.displayMessage`; целевой путь — `errorBannerProvider`, хост баннера в `EChatApp` ещё не подключён
+- [ ] **Wide** — тот же view и controller; smart оборачивает view в `MaxWidthBox(maxWidth: TSizes.maxOnboardingWidth)`. Поворот / resize не сбрасывает `pageIndex`
+- [ ] **UI phone** — full-bleed: `PageView` (арт scale 0.85, title, body), волна `primary-container`, `TIntroducePageIndicator`; шаги 1–3 — «Пропустить» / круглая «Далее»; шаг 4 — `TButtonWidget` «Начать»
+- [ ] **UI wide** — колонка: арт scale 1, точки, title, body; шаги 1–3 — «Пропустить» + pill «Далее»; шаг 4 — pill «Начать» (`TButtonWidget`)
+- [ ] При `isCompleting` кнопки завершения неактивны; после ошибки пользователь остаётся на том же слайде и может повторить
+- [ ] **Тесты** — зеркало `test/src/features/onboarding/presentation/introduce/`:
+  - `introduce_steps` — 4 шага, непустые поля, пути ассетов
+  - controller — `next` в границах `0…3`, Skip/`complete` пишут флаг, ошибка записи не ставит `completed`
+  - view — без `ProviderScope`; по `pageIndex` виден нужный заголовок; на шагах 1–3 есть «Далее» / «Пропустить» и нет «Начать»; на шаге 4 есть «Начать»
+  - screen — phone/wide; после `completed` уход на `/login`
+- [ ] **Сквозной прогон:**
+  - первый запуск: Loading → Introduce → шаги или Skip → Login
+  - повторный запуск: Loading → Login, Introduce не показывается
+  - ошибка записи: остаёмся на Introduce
+
+**Ограничения**
+
+- без Firebase на этом экране; без bottom bar / rail
+- presentation не читает `SharedPreferences`
+- `PageController` не класть в Riverpod state
+- на `/login` уходить только после успешной записи флага
+- redirect «уже видели Introduce → `/login`» — рядом с auth guard 2.7, не блокер карусели
 
 ### 2.2. Feature `auth` — domain & data
 
